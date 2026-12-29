@@ -146,7 +146,7 @@ BILI_OPENER = {"op": None, "local": threading.local(), "lock": threading.Lock()}
 BILI_LOCK = threading.Lock()
 BILI_REFRESH = {}          # 每个数据源的后台刷新锁，避免并发重复拉取
 BILI_MISS = {}             # 封面 404 短时负缓存，防止反复补抓导致请求雪崩
-COVER_SEMA = threading.Semaphore(12)   # 限制封面并发下载，防止线程雪崩拖垮界面
+COVER_SEMA = threading.Semaphore(16)   # 限制封面并发下载，防止线程雪崩拖垮界面
 STREAM_SEMA = threading.Semaphore(8)   # 限制远程视频代理并发
 APP_MAP = {"data": None}
 BILI_DIR = COVERS_DIR / "bili"
@@ -316,7 +316,7 @@ def bili_cover_path(bvid):
     url = BILI_PIC.get(bvid)
     if not url:
         return None
-    if not COVER_SEMA.acquire(timeout=1.5):
+    if not COVER_SEMA.acquire(timeout=2.5):
         return None
     try:
         rq = urllib.request.Request(url, headers={"User-Agent": BILI_UA, "Referer": "https://www.bilibili.com/"})
