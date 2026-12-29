@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 a{color:inherit}
 
 /* top bar */
-.top{position:relative;display:flex;align-items:center;gap:12px;padding:20px clamp(14px,3vw,36px) 11px;background:rgba(255,255,255,.72);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border-bottom:1px solid rgba(0,0,0,.07);z-index:5;flex-shrink:0}
+.top{position:relative;display:flex;align-items:center;gap:12px;padding:20px clamp(14px,3vw,36px) 11px;background:rgba(255,255,255,.90);border-bottom:1px solid rgba(0,0,0,.07);z-index:5;flex-shrink:0}
 .drag-strip{position:absolute;top:0;left:0;right:0;height:14px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;z-index:6}
 .drag-strip:active,.top.dragging{cursor:grabbing}
 .top.dragging *{cursor:grabbing!important;user-select:none!important}
@@ -45,17 +45,16 @@ a{color:inherit}
 /* posters */
 .posters{flex:1;display:flex;gap:12px;padding:14px clamp(14px,3vw,36px) 10px;min-height:0}
 .poster{position:relative;flex:1 1 0;min-width:0;border-radius:20px;overflow:hidden;text-decoration:none;color:#fff;
-  box-shadow:0 14px 40px rgba(0,0,0,.16);outline:none;background:#1c1c20;
-  transition:flex .55s var(--ease),box-shadow .45s var(--ease)}
+  box-shadow:0 14px 40px rgba(0,0,0,.16);outline:none;background:#1c1c20;contain:layout paint;
+  transition:flex .25s var(--ease),box-shadow .25s var(--ease)}
 .poster:hover,.poster:focus-visible{flex:1.78 1 0}
 .poster:focus-visible{box-shadow:0 0 0 4px rgba(0,113,227,.6),0 14px 40px rgba(0,0,0,.22)}
 .poster[data-key="feed"]{background:linear-gradient(135deg,#ff5f6d,#5c1030)}
 .poster[data-key="local"]{background:linear-gradient(135deg,#1d2b64,#4a5db0)}
 .poster[data-key="online"]{background:linear-gradient(135deg,#0f2027,#2c5364)}
 .poster[data-key="apps"]{background:linear-gradient(135deg,#0a84ff,#5e5ce6 55%,#bf5af2)}
-.pbg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center 42%;filter:brightness(1.12) contrast(1.03);transition:transform .5s var(--ease),filter .4s}
-.pbg-blur{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(28px) brightness(.72) saturate(1.25);opacity:.95;pointer-events:none}
-.poster:hover .pbg,.poster:focus-visible .pbg{transform:scale(1.04);filter:brightness(1.06)}
+.pbg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center 42%}
+.pbg-blur{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.32;pointer-events:none}
 .pshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,14,26,.30) 0%,rgba(12,14,26,.48) 42%,rgba(9,11,20,.94) 100%)}
 .pcontent{position:absolute;left:clamp(16px,2vw,28px);right:clamp(16px,2vw,28px);bottom:clamp(18px,3.2vh,36px);z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .pnum{font-size:11px;font-weight:800;letter-spacing:.28em;opacity:.75}
@@ -98,7 +97,7 @@ a{color:inherit}
 }
 
 /* login modal */
-.lmodal{position:fixed;inset:0;z-index:60;background:rgba(20,22,30,.45);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:20px}
+.lmodal{position:fixed;inset:0;z-index:60;background:rgba(20,22,30,.72);display:none;align-items:center;justify-content:center;padding:20px}
 .lmodal.open{display:flex}
 .lbox{width:min(370px,100%);background:#fff;border-radius:18px;padding:22px 24px 18px;box-shadow:0 24px 70px rgba(0,0,0,.24);text-align:center;position:relative}
 .lbox h3{font-size:17px;font-weight:700;margin-bottom:4px}
@@ -271,14 +270,14 @@ window.addEventListener('pywebviewready',bindWinCtl);
 function bindDrag(){
   const hd=document.querySelector('header');if(!hd)return;
   const api=()=>window.pywebview&&window.pywebview.api;
-  let dragging=false,moved=false,baseX=0,baseY=0,startX=0,startY=0,ready=false,raf=0,curX=0,curY=0,cachedRect=null;
+  let dragging=false,moved=false,baseX=0,baseY=0,startX=0,startY=0,ready=false,raf=0,curX=0,curY=0,cachedRect=null,dragSeq=0;
   const refreshRect=()=>{if(api()&&api().win_rect)Promise.resolve(api().win_rect()).then(r=>{if(r&&r.length>=4)cachedRect=r}).catch(()=>{})};
   window.addEventListener('pywebviewready',refreshRect);refreshRect();
   const interactive=e=>e.target.closest('button,input,select,textarea,.traffic,.login-btn,.ghost-btn');
   hd.addEventListener('pointerdown',e=>{
     if(e.button!==0||!api()||!api().move_to)return;
     if(!e.target.closest('#dragStrip')&&interactive(e))return;
-    startX=curX=e.clientX;startY=curY=e.clientY;moved=false;ready=false;dragging=true;
+    startX=curX=e.clientX;startY=curY=e.clientY;moved=false;ready=false;dragging=true;dragSeq=0;
     if(cachedRect){baseX=cachedRect[0];baseY=cachedRect[1];ready=true}
     try{hd.setPointerCapture(e.pointerId)}catch(_){}
     e.preventDefault();
@@ -291,13 +290,13 @@ function bindDrag(){
     if(!ready||raf)return;
     raf=requestAnimationFrame(()=>{
       raf=0;if(!dragging)return;
-      api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY));
+      api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY),++dragSeq);
     });
   });
   const stop=e=>{
     if(!dragging)return;
     if(raf){cancelAnimationFrame(raf);raf=0}
-    if(ready&&moved)api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY));
+    if(ready&&moved)api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY),++dragSeq);
     dragging=false;ready=false;
     try{hd.releasePointerCapture(e.pointerId)}catch(_){}
     setTimeout(()=>{moved=false},0);
