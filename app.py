@@ -40,6 +40,8 @@ class RECT(ctypes.Structure):
                 ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
 
 WINDOW = {"win": None}  # 模块级引用，不进入 js_api 属性内省范围
+_MOVE_LOCK = threading.Lock()
+_MOVE_STATE = {"seq": 0}
 
 
 def _log_error():
@@ -151,6 +153,14 @@ def warm_window():
         _log_error()
 
 
+def _ui_scale(h):
+    """Win32 物理像素 / WebView2 CSS 逻辑像素 比例（192 DPI → 2.0）。"""
+    try:
+        return max(1.0, float(u.GetDpiForWindow(h)) / 96.0)
+    except Exception:
+        return 1.0
+
+
 class JsApi:
     """暴露给页面 JS 的窗口控制（左上角三色圆点）。
 
@@ -165,24 +175,32 @@ class JsApi:
         return _find_app_window()
 
     def win_rect(self):
-        """返回 [left, top, width, height]，供前端实现确定性窗口拖动。"""
+        """返回 CSS 逻辑像素 [left, top, width, height]，供前端实现确定性窗口拖动。"""
         try:
             h = self._hwnd()
             if not h:
                 return [0, 0, 0, 0]
             r = RECT()
             u.GetWindowRect(h, ctypes.byref(r))
-            return [int(r.left), int(r.top), int(r.right - r.left), int(r.bottom - r.top)]
+            s = _ui_scale(h)
+            return [round(r.left / s), round(r.top / s),
+                    round((r.right - r.left) / s), round((r.bottom - r.top) / s)]
         except Exception:
             _log_error()
             return [0, 0, 0, 0]
 
-    def move_to(self, x, y):
-        """按屏幕坐标移动无边框窗口（SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE）。"""
+    def move_to(self, x, y, seq=0):
+        """接收 CSS 逻辑像素坐标，换算为 Win32 物理像素；按序号丢弃乱序到达的旧坐标。"""
         try:
-            h = self._hwnd()
-            if h:
-                u.SetWindowPos(h, 0, int(x), int(y), 0, 0, 0x0001 | 0x0004 | 0x0010)
+            with _MOVE_LOCK:
+                if int(seq) < _MOVE_STATE["seq"]:
+                    return
+                _MOVE_STATE["seq"] = int(seq)
+                h = self._hwnd()
+                if h:
+                    s = _ui_scale(h)
+                    u.SetWindowPos(h, 0, round(int(x) * s), round(int(y) * s), 0, 0,
+                                   0x0001 | 0x0004 | 0x0010)
         except Exception:
             _log_error()
 
@@ -254,7 +272,11 @@ def main():
 
     # Windows 11 26H2 + WebView2 159 下，未签名宿主进程启动的 WebView2 沙箱会失败，
     # 导致浏览器子进程立即退出、页面导航 ConnectionAborted、窗口白屏并触发 AppHang。
-    # 注入 --no-sandbox --disable-gpu 绕开沙箱/核显合成异常（仅本地回环应用，风险可控）。
+    # 默认 --no-sandbox 修复未签名宿主下 WebView2 沙箱初始化失败；
+    # --disable-gpu-compositing 关闭软件合成开销但保留硬件视频解码，
+    # 实测 4K H.264 连续播放丢帧 0~1（纯 --no-sandbox 偶发 MEDIA_ERR_DECODE，
+    # --disable-gpu 则软解导致 65% 丢帧）。可用 YUJI_WEBVIEW_ARGS 覆盖。
+    extra_args = os.environ.get("YUJI_WEBVIEW_ARGS", "--no-sandbox --disable-gpu-compositing")
     _BaseProps = edgechromium.CoreWebView2CreationProperties
 
     class _SafeProps(_BaseProps):
@@ -264,7 +286,7 @@ def main():
 
         @AdditionalBrowserArguments.setter
         def AdditionalBrowserArguments(self, value):
-            self._args = (str(value) if value else "") + " --no-sandbox --disable-gpu"
+            self._args = (str(value) if value else "") + " " + extra_args
             _BaseProps.AdditionalBrowserArguments.__set__(self, self._args)
 
     edgechromium.CoreWebView2CreationProperties = _SafeProps

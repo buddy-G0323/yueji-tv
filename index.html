@@ -25,8 +25,8 @@ body{
     linear-gradient(rgba(0,0,0,.028) 1px, transparent 1px) 0 0/34px 34px,
     linear-gradient(90deg, rgba(0,0,0,.028) 1px, transparent 1px) 0 0/34px 34px,
     #f5f5f7;
-  background-attachment:fixed;
 }
+body.playing header{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.94)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 a{color:inherit}
 ::-webkit-scrollbar{height:8px;width:8px}::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
@@ -202,19 +202,31 @@ footer b{color:var(--sub);font-weight:600}
 .lan-pill svg{width:12px;height:12px;fill:#0a68c9}
 
 /* Modals */
-.modal{position:fixed;inset:0;z-index:60;background:rgba(20,22,30,.45);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:clamp(10px,3vw,36px)}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(20,22,30,.72);display:none;align-items:center;justify-content:center;padding:clamp(10px,3vw,36px)}
 .modal.open{display:flex}
-.player-box{width:min(1160px,100%);background:#fff;border-radius:16px;overflow:hidden;box-shadow:var(--shadow-lg)}
-.player-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid rgba(0,0,0,.06)}
+.player-box{width:min(1160px,100%);background:#fff;border-radius:16px;overflow:hidden;box-shadow:var(--shadow-lg);display:flex;flex-direction:column}
+.player-box:fullscreen,.player-box:-webkit-full-screen,
+body.cinema .player-box{width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0;display:flex;flex-direction:column;position:fixed;inset:0;z-index:100}
+.player-box:fullscreen .player-stage,.player-box:-webkit-full-screen .player-stage,
+body.cinema .player-stage{flex:1;height:auto;aspect-ratio:auto;max-height:none}
+.player-box:fullscreen .player-head,.player-box:-webkit-full-screen .player-head,
+body.cinema .player-head{background:rgba(24,24,28,.92);color:#fff;border-color:rgba(255,255,255,.14)}
+.player-box:fullscreen .player-foot,.player-box:-webkit-full-screen .player-foot,
+body.cinema .player-foot{background:rgba(24,24,28,.92);color:#fff}
+.player-box:fullscreen .mini-btn,.player-box:-webkit-full-screen .mini-btn,
+body.cinema .mini-btn{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.24)}
+.player-box:fullscreen .mini-btn:hover,.player-box:-webkit-full-screen .mini-btn:hover,
+body.cinema .mini-btn:hover{background:rgba(255,255,255,.26)}
+.player-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid rgba(0,0,0,.06);flex-shrink:0}
 .player-head h4{font-size:14px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini-btn{padding:6px 12px;border-radius:7px;border:1px solid rgba(0,0,0,.12);background:#fff;color:#1d1d1f;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;transition:all .18s}
 .mini-btn:hover{background:#f2f2f4}
 .player-head .close{width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.07);font-size:17px;line-height:1;flex-shrink:0}
 .player-head .close:hover{background:#ff453a;color:#fff}
-.player-stage{position:relative;background:#000;width:100%;aspect-ratio:16/9;max-height:72vh}
+.player-stage{position:relative;background:#000;width:100%;aspect-ratio:16/9;max-height:72vh;flex-shrink:0}
 .player-stage video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
 .player-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000}
-.player-foot{padding:10px 16px;font-size:12px;color:var(--sub);background:#fafafa}
+.player-foot{padding:10px 16px;font-size:12px;color:var(--sub);background:#fafafa;flex-shrink:0}
 
 /* Login dialog */
 .login-box{width:min(380px,100%);background:#fff;border-radius:18px;padding:22px 24px 18px;box-shadow:var(--shadow-lg);text-align:center;position:relative}
@@ -411,6 +423,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
       <a class="mini-btn" id="pBiliOpen" target="_blank" rel="noopener" style="display:none">在 B 站打开</a>
       <button class="mini-btn" id="pVlc">用 VLC 打开</button>
       <button class="mini-btn" id="pNext" style="display:none">下一个 →</button>
+      <button class="mini-btn" id="pFull" title="全屏 / 退出全屏 (F)">⛶ 全屏</button>
       <button class="close" id="pClose" title="关闭">×</button>
     </div>
     <div class="player-stage">
@@ -596,9 +609,11 @@ function renderHero(){
 function play(i){
   resetBiliPlayer();
   $('pTitle').textContent=i.title;$('pSpec').textContent=`${i.width}×${i.height} · ${i.codec} · ${dur(i.duration)} · ${size(i.size)}`;
-  $('pVlc').style.display='';
-  const v=$('player');v.style.display='block';v.src=i.stream;v.load();v.play().catch(()=>{});
-  $('modal').classList.add('open');$('pVlc').onclick=()=>openVlc(i);
+  $('pVlc').style.display='';$('pFull').style.display='';
+  $('modal').classList.add('open');document.body.classList.add('playing');
+  const v=$('player');v.style.display='block';v.preload='auto';v.src=i.stream;
+  v.load();v.play().catch(()=>{});
+  $('pVlc').onclick=()=>openVlc(i);
 }
 function openVlc(i){
   fetch('/api/open?id='+encodeURIComponent(i.id)).then(r=>r.json()).then(d=>{
@@ -614,9 +629,10 @@ function playOnline(i){
   resetBiliPlayer();
   $('pTitle').textContent=i.title+'（'+i.year+'）';
   $('pSpec').textContent=`${i.width}×${i.height} · ${i.codec} · ${dur(i.duration)} · ${i.license}`;
-  $('pVlc').style.display='none';
-  const v=$('player');v.style.display='block';v.src=i.stream;v.load();v.play().catch(()=>{toast('正在缓冲远程片源…')});
-  $('modal').classList.add('open');
+  $('pVlc').style.display='none';$('pFull').style.display='';
+  $('modal').classList.add('open');document.body.classList.add('playing');
+  const v=$('player');v.style.display='block';v.preload='auto';v.src=i.stream;
+  v.load();v.play().catch(()=>{toast('正在缓冲远程片源…')});
 }
 function renderOnline(){
   const items=(ONLINE.items||[]).slice().sort((a,b)=>((b.quality||'').includes('4K')?1:0)-((a.quality||'').includes('4K')?1:0));
@@ -942,15 +958,53 @@ function setView(v){
   if(v==='apps'&&!appsLoaded){renderApps();appsLoaded=true;}
   try{history.replaceState(null,'','#'+v)}catch(e){}
 }
+let cinemaMode=false,cinemaMaxed=false;
+function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement||cinemaMode)}
+function setFullLabel(on){$('pFull').textContent=on?'⛶ 退出全屏':'⛶ 全屏'}
+function enterCinema(){
+  cinemaMode=true;document.body.classList.add('cinema');setFullLabel(true);
+  const a=window.pywebview&&window.pywebview.api;
+  if(a&&a.is_maxed&&a.toggle_max&&!a.is_maxed()){cinemaMaxed=true;a.toggle_max()}
+}
+function toggleFullscreen(){
+  const box=document.querySelector('.player-box');
+  if(isFull()){
+    if(document.fullscreenElement||document.webkitFullscreenElement){
+      try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}
+    }
+    cinemaMode=false;document.body.classList.remove('cinema');setFullLabel(false);
+    const a=window.pywebview&&window.pywebview.api;
+    if(cinemaMaxed&&a&&a.is_maxed&&a.toggle_max&&a.is_maxed())a.toggle_max();
+    cinemaMaxed=false;
+    return;
+  }
+  try{
+    const p=(box.requestFullscreen||box.webkitRequestFullscreen).call(box);
+    if(p&&typeof p.catch==='function')p.catch(()=>enterCinema());
+  }catch(e){enterCinema()}
+}
+document.addEventListener('fullscreenchange',()=>setFullLabel(isFull()));
+$('pFull').onclick=toggleFullscreen;
+document.querySelector('.player-stage').ondblclick=toggleFullscreen;
 function closeModal(){
+  cinemaMode=false;document.body.classList.remove('cinema');setFullLabel(false);
+  const a=window.pywebview&&window.pywebview.api;
+  if(cinemaMaxed&&a&&a.is_maxed&&a.toggle_max&&a.is_maxed())a.toggle_max();
+  cinemaMaxed=false;
+  if(document.fullscreenElement||document.webkitFullscreenElement){
+    try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}
+  }
   $('player').pause();$('player').removeAttribute('src');
   $('biliFrame').src='about:blank';$('biliFrame').style.display='none';
   $('player').style.display='block';
-  $('modal').classList.remove('open');
+  $('modal').classList.remove('open');document.body.classList.remove('playing');
 }
 $('pClose').onclick=closeModal;
 $('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();$('lmClose').onclick();$('fmCancel').onclick();}});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeModal();$('lmClose').onclick();$('fmCancel').onclick();}
+  if((e.key==='f'||e.key==='F')&&$('modal').classList.contains('open')&&!e.target.closest('input,textarea')){e.preventDefault();toggleFullscreen()}
+});
 document.querySelectorAll('#viewtabs .tab').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 document.querySelectorAll('#feedChips .chip').forEach(c=>c.onclick=()=>{
   const src=c.dataset.src;
@@ -978,7 +1032,7 @@ window.addEventListener('pywebviewready',bindWinCtl);
 function bindDrag(){
   const hd=document.querySelector('header');if(!hd)return;
   const api=()=>window.pywebview&&window.pywebview.api;
-  let dragging=false,moved=false,baseX=0,baseY=0,startX=0,startY=0,ready=false,raf=0,curX=0,curY=0,cachedRect=null;
+  let dragging=false,moved=false,baseX=0,baseY=0,startX=0,startY=0,ready=false,raf=0,curX=0,curY=0,cachedRect=null,dragSeq=0;
   const refreshRect=()=>{if(api()&&api().win_rect)Promise.resolve(api().win_rect()).then(r=>{if(r&&r.length>=4)cachedRect=r}).catch(()=>{})};
   window.addEventListener('pywebviewready',refreshRect);refreshRect();
   const interactive=e=>e.target.closest('button,input,select,textarea,.traffic,.tabs,.search,.login-btn,.icon-btn');
@@ -986,7 +1040,7 @@ function bindDrag(){
     if(e.button!==0||!api()||!api().move_to)return;
     if(!e.target.closest('#dragStrip')&&interactive(e))return;
     if(e.target.closest('a.brand')&&!e.target.closest('#dragStrip'))return;
-    startX=curX=e.clientX;startY=curY=e.clientY;moved=false;ready=false;dragging=true;
+    startX=curX=e.clientX;startY=curY=e.clientY;moved=false;ready=false;dragging=true;dragSeq=0;
     if(cachedRect){baseX=cachedRect[0];baseY=cachedRect[1];ready=true}
     try{hd.setPointerCapture(e.pointerId)}catch(_){}
     e.preventDefault();
@@ -1002,13 +1056,13 @@ function bindDrag(){
     if(!ready||raf)return;
     raf=requestAnimationFrame(()=>{
       raf=0;if(!dragging)return;
-      api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY));
+      api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY),++dragSeq);
     });
   });
   const stop=e=>{
     if(!dragging)return;
     if(raf){cancelAnimationFrame(raf);raf=0}
-    if(ready&&moved)api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY));
+    if(ready&&moved)api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY),++dragSeq);
     dragging=false;ready=false;
     try{hd.releasePointerCapture(e.pointerId)}catch(_){}
     setTimeout(()=>{moved=false},0);
