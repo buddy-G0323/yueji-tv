@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>悦己TV · 个人影视门户</title>
+<style>
+:root{
+  --bg:#000; --card:#141417; --text:#f5f5f7; --muted:#98989f; --line:rgba(255,255,255,.09);
+  --gold:#e9a84c; --gold2:#ffd58a; --r:18px; --ease:cubic-bezier(.2,.8,.25,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;color:var(--text);font-family:-apple-system,"SF Pro Display","SF Pro Text","PingFang SC","Segoe UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100%}
+body{background:radial-gradient(1200px 600px at 82% -12%,rgba(233,168,76,.08),transparent 60%),radial-gradient(900px 500px at 4% 0%,rgba(90,140,255,.06),transparent 55%),#000}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+::-webkit-scrollbar{height:8px;width:8px}::-webkit-scrollbar-thumb{background:#2a2a2f;border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+
+/* Header */
+header{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;padding:14px clamp(18px,4vw,56px);
+  background:rgba(0,0,0,.58);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);
+  border-bottom:1px solid rgba(255,255,255,.06)}
+.brand{display:flex;align-items:center;gap:11px;flex-shrink:0}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#f0b455,#c06a22);display:grid;place-items:center;box-shadow:0 4px 16px rgba(233,168,76,.35)}
+.logo svg{width:15px;height:15px;fill:#16110a;margin-left:2px}
+.brand h1{font-size:17px;font-weight:700;letter-spacing:.01em;line-height:1.1}
+.brand small{display:block;font-size:9px;letter-spacing:.26em;color:var(--gold);font-weight:700;margin-top:2px}
+.tabs{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:12px;flex-shrink:0}
+.tab{padding:7px 16px;border-radius:9px;font-size:13px;font-weight:600;color:#b8b8bf;transition:all .25s var(--ease);white-space:nowrap}
+.tab:hover{color:#fff}
+.tab.active{background:rgba(255,255,255,.17);color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+.search{position:relative;flex:1;max-width:290px;margin-left:auto}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;fill:var(--muted)}
+.search input{width:100%;padding:9px 12px 9px 36px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.08);outline:none;font-size:13px;color:#fff;transition:all .2s}
+.search input::placeholder{color:#8a8a92}
+.search input:focus{border-color:rgba(233,168,76,.6);background:rgba(255,255,255,.12)}
+.icon-btn{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;transition:all .25s var(--ease);flex-shrink:0}
+.icon-btn:hover{background:rgba(255,255,255,.18);transform:scale(1.06)}
+.icon-btn svg{width:16px;height:16px;fill:#eee}
+
+/* Layout */
+main{padding:0 clamp(18px,4vw,56px) 54px}
+.hero{position:relative;margin:26px 0 28px;border-radius:26px;overflow:hidden;min-height:clamp(330px,41vw,520px);background:#101013;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.72;transition:opacity .4s}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.7) 40%,transparent 78%),linear-gradient(0deg,rgba(0,0,0,.88),transparent 48%)}
+.hero-body{position:relative;z-index:2;padding:clamp(24px,4.4vw,60px);max-width:700px;display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(330px,41vw,520px)}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.18em;color:var(--gold);font-weight:700;margin-bottom:12px;text-transform:uppercase}
+.kicker::before{content:"";width:22px;height:2px;background:var(--gold);border-radius:2px}
+.hero h2{font-size:clamp(27px,4.2vw,52px);font-weight:800;letter-spacing:-.01em;line-height:1.1;margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero p{color:#c9c9cf;font-size:14px;line-height:1.6;margin-bottom:20px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.tag{font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);color:#e8e8ee}
+.tag.gold{background:rgba(233,168,76,.2);border-color:rgba(233,168,76,.55);color:var(--gold2)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn-primary{display:inline-flex;align-items:center;gap:8px;padding:11px 24px;border-radius:999px;font-weight:700;font-size:14px;background:#fff;color:#000;transition:all .25s var(--ease)}
+.btn-primary:hover{transform:scale(1.04);background:#f2f2f4}
+.btn-primary svg{width:16px;height:16px;fill:#000}
+.btn-ghost{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:999px;font-weight:600;font-size:14px;background:rgba(255,255,255,.14);backdrop-filter:blur(10px);color:#fff;transition:all .25s var(--ease)}
+.btn-ghost:hover{background:rgba(255,255,255,.24);transform:scale(1.03)}
+.btn-ghost svg{width:15px;height:15px;fill:currentColor}
+
+/* Feed shelf */
+.shelf-head{display:flex;align-items:center;gap:12px;margin:6px 0 12px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;color:#c7c7cc;background:rgba(255,255,255,.08);transition:all .25s var(--ease)}
+.chip:hover{background:rgba(255,255,255,.16);transform:scale(1.04)}
+.chip.active{background:#fff;color:#000}
+.hint{margin-left:auto;font-size:12px;color:var(--muted)}
+.shelf{display:flex;gap:16px;overflow-x:auto;padding:8px 4px 24px;scroll-snap-type:x proximity}
+.vcard{flex:0 0 286px;scroll-snap-align:start;transition:transform .32s var(--ease);cursor:pointer}
+.vcard:hover{transform:scale(1.06) translateY(-4px);z-index:2}
+.vthumb{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#161619;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.vthumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--ease)}
+.vcard:hover .vthumb img{transform:scale(1.05)}
+.vthumb::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.55),transparent 45%)}
+.vbadge{position:absolute;right:8px;bottom:8px;z-index:2;font-size:11px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.72);color:#fff}
+.vviews{position:absolute;left:9px;bottom:8px;z-index:2;font-size:11px;color:#eee;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.vmeta{padding:10px 2px 0}
+.vmeta h4{font-size:14px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vmeta p{font-size:12px;color:var(--muted);margin-top:3px}
+.vcard .play-over{position:absolute;inset:0;z-index:3;display:grid;place-items:center;opacity:0;transition:.25s var(--ease)}
+.vcard:hover .play-over{opacity:1}
+
+/* Ext links */
+.ext-row{margin-top:8px}
+.ext-title{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.ext-title h3{font-size:16px;font-weight:700}
+.ext-title span{font-size:12px;color:var(--muted)}
+.ext-cards{display:flex;gap:14px;flex-wrap:wrap}
+.ext-card{display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);text-decoration:none;transition:all .3s var(--ease)}
+.ext-card:hover{transform:scale(1.04);background:rgba(255,255,255,.12)}
+.ext-badge{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff}
+.ext-badge.dy{background:linear-gradient(135deg,#25f4ee,#fe2c55)}
+.ext-badge.hg{background:linear-gradient(135deg,#ff8a4c,#e63b3b)}
+.ext-card b{display:block;font-size:14px;font-weight:600}
+.ext-card small{color:var(--muted);font-size:11px}
+
+/* Toolbar & filters */
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.toolbar h3{font-size:20px;font-weight:700;margin-right:6px}
+.pill{padding:8px 15px;border-radius:999px;font-size:12px;font-weight:600;color:#c7c7cc;background:rgba(255,255,255,.08);transition:all .25s var(--ease)}
+.pill:hover{background:rgba(255,255,255,.16);transform:scale(1.03)}
+.pill.active{background:#fff;color:#000}
+.app-note{margin:0 0 14px;font-size:12px;color:var(--muted);line-height:1.7}
+
+/* Grid & cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
+.card{position:relative;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.04);transition:transform .32s var(--ease),box-shadow .32s;cursor:pointer;display:block;text-decoration:none;color:inherit}
+.card:hover{transform:scale(1.045) translateY(-3px);box-shadow:0 18px 46px rgba(0,0,0,.55);z-index:2}
+.thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:#111}
+.cover{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--ease)}
+.card:hover .cover{transform:scale(1.05)}
+.thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.55),transparent 55%)}
+.badge{position:absolute;top:10px;left:10px;z-index:2;font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.68);border:1px solid rgba(255,255,255,.14);color:#fff;backdrop-filter:blur(6px)}
+.badge.q4k{background:linear-gradient(135deg,#f0b455,#c06a22);color:#171008;border-color:transparent}
+.badge.online{background:linear-gradient(135deg,#5cb4ff,#2e78c8);color:#06121f;border-color:transparent}
+.play-over{position:absolute;inset:0;z-index:3;display:grid;place-items:center;opacity:0;transition:.25s var(--ease)}
+.card:hover .play-over{opacity:1}
+.play-circle{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.play-circle svg{width:20px;height:20px;fill:#000;margin-left:2px}
+.meta{padding:12px 14px 14px;position:relative;z-index:2}
+.meta h4{font-size:14px;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta p{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .spec{display:flex;gap:6px;margin-top:8px;font-size:10px;color:#b7b7c0;flex-wrap:wrap}
+.meta .spec span{padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.07)}
+.app-thumb{display:grid;place-items:center;position:relative;overflow:hidden}
+.app-thumb::after{display:none}
+.app-logo{font-size:34px;font-weight:800;letter-spacing:.01em;color:#fff;text-shadow:0 6px 22px rgba(0,0,0,.45);position:relative;z-index:1}
+
+/* Empty */
+.empty{text-align:center;padding:64px 20px;border:1px dashed rgba(255,255,255,.12);border-radius:20px;background:rgba(255,255,255,.02)}
+.empty h3{font-size:18px;margin-bottom:10px}
+.empty p{color:var(--muted);font-size:13px;line-height:1.9}
+.empty code{background:rgba(255,255,255,.08);padding:2px 7px;border-radius:5px;color:var(--gold2);font-size:12px}
+
+/* Nav groups */
+.nav-section{margin-top:26px}
+.nav-section:first-child{margin-top:0}
+.nav-section h3{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.nav-section h3::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--gold)}
+.nav-section h3 small{font-size:11px;color:var(--muted);font-weight:500;margin-left:4px}
+
+/* Footer */
+footer{margin-top:38px;padding-top:20px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+footer b{color:var(--text);font-weight:600}
+.lan-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:9px;background:rgba(92,180,255,.1);border:1px solid rgba(92,180,255,.26);color:#a9d7ff}
+.lan-pill svg{width:13px;height:13px;fill:#5cb4ff}
+
+/* Player modal */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.86);backdrop-filter:blur(20px);display:none;align-items:center;justify-content:center;padding:clamp(10px,3vw,40px)}
+.modal.open{display:flex}
+.player-box{width:min(1180px,100%);background:#0c0c0f;border:1px solid rgba(255,255,255,.1);border-radius:20px;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.7)}
+.player-head{display:flex;align-items:center;gap:8px;padding:13px 18px}
+.player-head h4{font-size:15px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-btn{padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;transition:all .2s}
+.mini-btn:hover{background:rgba(255,255,255,.18)}
+.player-head .close{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.1);font-size:19px;line-height:1;flex-shrink:0}
+.player-head .close:hover{background:rgba(255,255,255,.22)}
+.player-stage{position:relative;background:#000;width:100%;aspect-ratio:16/9;max-height:74vh}
+.player-stage video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.player-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000}
+.player-foot{padding:11px 18px;font-size:12px;color:var(--muted)}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);z-index:80;padding:10px 20px;border-radius:999px;background:#1d1d22;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.6);font-size:13px;opacity:0;transition:.3s var(--ease);pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:820px){
+  header{gap:10px;padding:10px 14px;flex-wrap:wrap}.brand small{display:none}.brand h1{font-size:15px}
+  .tabs{order:3;width:100%;justify-content:space-between}.tab{flex:1;text-align:center;padding:7px 6px}
+  .search{max-width:none}.hero{margin:16px 0 20px;min-height:300px}.hero-body{min-height:300px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+  .vcard{flex:0 0 220px}.toolbar h3{font-size:17px}.hint{display:none}
+  .actions .btn-primary,.actions .btn-ghost{flex:1;justify-content:center}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+    <div><h1>悦己TV</h1><small>YUJI TV</small></div>
+  </div>
+  <nav class="tabs" id="viewtabs">
+    <button class="tab active" data-view="feed">刷视频</button>
+    <button class="tab" data-view="local">本地片库</button>
+    <button class="tab" data-view="online">在线片源</button>
+    <button class="tab" data-view="apps">片源导航</button>
+  </nav>
+  <div class="search"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+    <input id="q" type="search" placeholder="搜索标题 / UP 主…" autocomplete="off"></div>
+  <button class="icon-btn" id="refresh" title="刷新"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+</header>
+<main>
+  <!-- 刷视频 -->
+  <section id="feedView">
+    <div class="hero" id="feedHero">
+      <img class="hero-bg" id="fHeroBg" alt="">
+      <div class="hero-body">
+        <span class="kicker" id="fHeroKicker">BILIBILI</span>
+        <h2 id="fHeroTitle">正在加载 B站热门…</h2>
+        <p id="fHeroDesc">正在获取公开推荐流</p>
+        <div class="actions">
+          <button class="btn-primary" id="fHeroPlay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>立即播放</button>
+          <button class="btn-ghost" id="fHeroNext">换一个</button>
+        </div>
+      </div>
+    </div>
+    <div class="shelf-head">
+      <div class="chips" id="feedChips">
+        <button class="chip active" data-src="popular">热门</button>
+        <button class="chip" data-src="ranking">排行榜</button>
+        <button class="chip" data-src="precious">入站必刷</button>
+      </div>
+      <div class="hint" id="feedHint"></div>
+    </div>
+    <div class="shelf" id="feedShelf"></div>
+    <div class="ext-row">
+      <div class="ext-title"><h3>更多平台</h3><span>抖音、红果没有公开推荐流接口，点此直达官方入口（新窗口）</span></div>
+      <div class="ext-cards">
+        <a class="ext-card" href="https://www.douyin.com/" target="_blank" rel="noopener"><span class="ext-badge dy">抖音</span><div><b>抖音网页版</b><small>官方入口 · 扫码登录后可刷</small></div></a>
+        <a class="ext-card" href="https://www.hongguoduanju.com/" target="_blank" rel="noopener"><span class="ext-badge hg">红果</span><div><b>红果短剧官网</b><small>官方入口 · 下载 App 刷短剧</small></div></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 本地片库 -->
+  <div id="localView" style="display:none">
+    <section class="hero" id="hero">
+      <img class="hero-bg" id="heroBg" alt="">
+      <div class="hero-body">
+        <span class="kicker" id="heroKicker">本地片库</span>
+        <h2 id="heroTitle">悦己TV</h2>
+        <p id="heroDesc">正在扫描本地 4K 片源…</p>
+        <div class="tags" id="heroTags"></div>
+        <div class="actions">
+          <button class="btn-primary" id="heroPlay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>立即播放</button>
+          <button class="btn-ghost" id="heroVlc"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>用 VLC 打开</button>
+        </div>
+      </div>
+    </section>
+    <div class="toolbar">
+      <h3>片源墙</h3>
+      <div id="filters" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+      <div class="hint" id="updated"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" style="display:none">
+      <h3>还没有匹配的片源</h3>
+      <p>把视频文件（MP4 / MKV / MOV / TS）放进 <code>D:\Media\4KDemo</code> 或 <code>D:\Users\buddy-1\Media\电影</code><br>点击右上角刷新，海报墙会自动生成封面与 4K 参数。</p>
+    </div>
+  </div>
+
+  <!-- 在线片源 -->
+  <div id="onlineView" style="display:none">
+    <div class="toolbar" style="margin-top:26px">
+      <h3>在线片源 · 开源电影</h3>
+      <div class="hint">点击即播 · 无需下载</div>
+    </div>
+    <p class="app-note">Blender 基金会开源电影（CC BY 授权），经 Wikimedia Commons 官方转码分发，由本机服务代理播放。1080P VP9 编码，Chrome / Edge 以及平板、电视浏览器均可直接播放。</p>
+    <div class="grid" id="onlineGrid"></div>
+  </div>
+
+  <!-- 片源导航 -->
+  <div id="appsView" style="display:none">
+    <div class="toolbar" style="margin-top:26px">
+      <h3>片源导航</h3>
+      <div class="hint">官方 / 合法授权入口 · 新窗口打开</div>
+    </div>
+    <p class="app-note">汇总国内正版平台、公共文化平台与合法免费片源，按免费程度标注：<b>免费</b> 无会员门槛，<b>免费专区</b> 平台内设免费栏目（新剧多需会员），<b>外网</b> 需可访问境外网络，<b>素材</b> 可商用影视素材。不含任何盗版聚合站。</p>
+    <div id="appsGrid"></div>
+  </div>
+
+  <footer>
+    <span class="lan-pill"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>电视 / 平板：同 Wi-Fi 打开 <b id="lanAddr"></b></span>
+    <span>片源目录：<b id="dirList"></b></span>
+  </footer>
+</main>
+
+<div class="modal" id="modal">
+  <div class="player-box">
+    <div class="player-head">
+      <h4 id="pTitle">播放</h4>
+      <a class="mini-btn" id="pBiliOpen" target="_blank" rel="noopener" style="display:none">在 B 站打开</a>
+      <button class="mini-btn" id="pVlc">用 VLC 打开</button>
+      <button class="mini-btn" id="pNext" style="display:none">下一个 →</button>
+      <button class="close" id="pClose" title="关闭">×</button>
+    </div>
+    <div class="player-stage">
+      <video id="player" controls autoplay playsinline></video>
+      <iframe id="biliFrame" style="display:none" allowfullscreen allow="autoplay; fullscreen; picture-in-picture" scrolling="no" frameborder="0"></iframe>
+    </div>
+    <div class="player-foot"><span id="pSpec"></span></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let LIB={items:[],dirs:[],lan:'127.0.0.1',vlcAvailable:true}, filter='all', heroItem=null;
+let ONLINE={items:[]}, view='feed', onlineLoaded=false;
+let FEED={items:[]}, feedSrc='popular', feedLoaded=false, heroFeedIdx=0, currentBili=null, currentBiliList=[];
+const BILI_FEED_NAMES={popular:'B站热门',ranking:'B站排行榜',precious:'入站必刷'};
+const G={
+  red:'linear-gradient(135deg,#e04545,#7a1b1b)', orange:'linear-gradient(135deg,#f08a2c,#8a430c)',
+  blue:'linear-gradient(135deg,#2f8dff,#123f85)', cyan:'linear-gradient(135deg,#19b6d8,#0a5870)',
+  green:'linear-gradient(135deg,#25b865,#0d5c33)', purple:'linear-gradient(135deg,#8e6cf5,#3f2a8f)',
+  pink:'linear-gradient(135deg,#fb7299,#8e3159)', dark:'linear-gradient(135deg,#3a4256,#1a1f2c)',
+  teal:'linear-gradient(135deg,#12b5a4,#07585a)', gold:'linear-gradient(135deg,#d9a441,#7a5310)'
+};
+const NAV=[
+  {group:'央媒 · 公共文化', sub:'免费为主，无会员门槛', items:[
+    {name:'央视频', short:'央视频', url:'https://www.yangshipin.cn/', note:'央视/卫视直播 · 纪录片 · 部分 4K', tag:'免费', color:G.red},
+    {name:'央视网', short:'CCTV', url:'https://www.cctv.com/', note:'央视节目官网 · 直播与回看', tag:'免费', color:G.red},
+    {name:'1905 电影网', short:'1905', url:'https://www.1905.com/', note:'CCTV6 官方 · 万部修复老片免费', tag:'免费', color:G.orange},
+    {name:'咪咕视频', short:'咪咕', url:'https://www.miguvideo.com/', note:'TVB 港剧 · 老片免费专区', tag:'免费专区', color:G.blue},
+    {name:'学习强国', short:'学习', url:'https://www.xuexi.cn/', note:'正版影视库 · 零广告', tag:'免费', color:G.red},
+    {name:'国家公共文化云', short:'文化云', url:'https://www.culturedc.cn/', note:'文化馆 · 公开课 · 群众文艺', tag:'免费', color:G.blue}
+  ]},
+  {group:'主流长视频', sub:'平台内免费专区，热门新剧多需会员', items:[
+    {name:'哔哩哔哩', short:'B站', url:'https://www.bilibili.com/', note:'正版老剧 · 纪录片 · 番剧', tag:'免费专区', color:G.pink},
+    {name:'腾讯视频', short:'腾讯', url:'https://v.qq.com/', note:'免费频道 · 短剧剧场 · 老剧', tag:'免费专区', color:G.blue},
+    {name:'爱奇艺', short:'iQIYI', url:'https://www.iqiyi.com/', note:'免费精选 · 限时免费', tag:'免费专区', color:G.green},
+    {name:'优酷', short:'优酷', url:'https://www.youku.com/', note:'港剧老剧免费率高', tag:'免费专区', color:G.cyan},
+    {name:'芒果TV', short:'芒果', url:'https://www.mgtv.com/', note:'综艺 · 青春剧 · 限免', tag:'免费专区', color:G.orange},
+    {name:'搜狐视频', short:'搜狐', url:'https://tv.sohu.com/', note:'美剧 · 老剧免费较多', tag:'免费专区', color:G.red},
+    {name:'风行视频', short:'风行', url:'https://www.funshion.com/', note:'免费电影 · 剧集', tag:'免费专区', color:G.blue},
+    {name:'PP视频', short:'PP', url:'https://www.pptv.com/', note:'免费剧集 · 老片', tag:'免费专区', color:G.blue},
+    {name:'乐视视频', short:'乐视', url:'https://www.le.com/', note:'经典剧 · 老片', tag:'免费专区', color:G.red},
+    {name:'AcFun', short:'A站', url:'https://www.acfun.cn/', note:'影视 · 番剧 · 弹幕', tag:'免费专区', color:G.red},
+    {name:'西瓜视频', short:'西瓜', url:'https://www.ixigua.com/', note:'经典影视 · 短剧免费区', tag:'免费专区', color:G.red},
+    {name:'抖音', short:'抖音', url:'https://www.douyin.com/', note:'短剧 · 影视切片', tag:'免费', color:G.dark},
+    {name:'快手', short:'快手', url:'https://www.kuaishou.com/', note:'短剧 · 影视切片', tag:'免费', color:G.orange}
+  ]},
+  {group:'学习 · 知识', sub:'官方学习平台，完全免费', items:[
+    {name:'国家中小学智慧教育平台', short:'智慧教育', url:'https://basic.smartedu.cn/', note:'中小学课程 · 科普', tag:'免费', color:G.blue},
+    {name:'中国大学MOOC', short:'MOOC', url:'https://www.icourse163.org/', note:'高校公开课', tag:'免费', color:G.green},
+    {name:'学堂在线', short:'学堂', url:'https://www.xuetangx.com/', note:'高校公开课', tag:'免费', color:G.purple}
+  ]},
+  {group:'海外合法免费', sub:'需可访问境外网络（本机实测多数超时）', items:[
+    {name:'Wikimedia Commons', short:'维基', url:'https://commons.wikimedia.org/', note:'公有领域 / CC 影视库（在线片源同源）', tag:'外网', color:G.blue},
+    {name:'Blender 开源电影', short:'Blender', url:'https://studio.blender.org/films/', note:'CC BY 开源电影全集', tag:'外网', color:G.orange},
+    {name:'NASA', short:'NASA', url:'https://www.nasa.gov/', note:'公有领域航天影像', tag:'外网', color:G.blue},
+    {name:'NFB 加拿大国家电影局', short:'NFB', url:'https://www.nfb.ca/', note:'免费短片与纪录片', tag:'外网', color:G.red},
+    {name:'Plex 免费影视', short:'Plex', url:'https://watch.plex.tv/', note:'广告支持免费电影 · 直播', tag:'外网', color:G.gold},
+    {name:'Pluto TV', short:'Pluto', url:'https://pluto.tv/', note:'免费频道 · 点播', tag:'外网', color:G.dark},
+    {name:'The Roku Channel', short:'Roku', url:'https://therokuchannel.roku.com/', note:'免费影视 · 原创', tag:'外网', color:G.purple},
+    {name:'Kanopy', short:'Kanopy', url:'https://www.kanopy.com/', note:'艺术 / 独立电影（需图书馆卡）', tag:'外网', color:G.red},
+    {name:'Hoopla', short:'Hoopla', url:'https://www.hoopladigital.com/', note:'影视 / 有声书（需图书馆卡）', tag:'外网', color:G.teal},
+    {name:'Internet Archive', short:'Archive', url:'https://archive.org/', note:'公共领域电影（本机超时）', tag:'外网', color:G.dark},
+    {name:'Tubi', short:'Tubi', url:'https://tubitv.com/', note:'最大广告免费片库（本机超时）', tag:'外网', color:G.orange},
+    {name:'YouTube', short:'YT', url:'https://www.youtube.com/', note:'Free with ads 官方免费电影（本机超时）', tag:'外网', color:G.red}
+  ]},
+  {group:'CC 免费素材', sub:'做视频可商用，非影视剧', items:[
+    {name:'Pexels 视频', short:'Pexels', url:'https://www.pexels.com/videos/', note:'免费授权 4K 实拍素材', tag:'素材', color:G.teal},
+    {name:'Pixabay 视频', short:'Pixabay', url:'https://pixabay.com/videos/', note:'CC0 视频素材', tag:'素材', color:G.green},
+    {name:'Mixkit', short:'Mixkit', url:'https://mixkit.co/free-stock-video/', note:'免费片段 · 模板', tag:'素材', color:G.purple},
+    {name:'Coverr', short:'Coverr', url:'https://coverr.co/', note:'免费背景视频', tag:'素材', color:G.gold}
+  ]},
+  {group:'避坑自检 · 举报', sub:'判断站点是否可信 · 发现盗版/恶意站可举报', items:[
+    {name:'工信部 ICP 备案查询', short:'备案', url:'https://beian.miit.gov.cn/', note:'查网站主办单位与备案号，对不上即可疑', tag:'自检', color:G.blue},
+    {name:'腾讯网址安全检测', short:'安全检测', url:'https://urlsec.qq.com/', note:'查链接是否被标记为欺诈/恶意', tag:'自检', color:G.cyan},
+    {name:'VirusTotal', short:'VT', url:'https://www.virustotal.com/', note:'多引擎网址与文件安全扫描', tag:'自检', color:G.purple},
+    {name:'12377 违法不良信息举报', short:'12377', url:'https://www.12377.cn/', note:'中央网信办举报中心', tag:'举报', color:G.red},
+    {name:'国家版权局', short:'版权局', url:'https://www.ncac.gov.cn/', note:'侵权盗版举报 · 剑网行动', tag:'举报', color:G.red},
+    {name:'12321 举报中心', short:'12321', url:'https://www.12321.cn/', note:'垃圾信息 · 不良应用举报', tag:'举报', color:G.orange},
+    {name:'国家反诈中心', short:'反诈', url:'https://www.gjfzzx.cn/', note:'诈骗预警 · 可疑 App 查验', tag:'举报', color:G.blue},
+    {name:'AdGuard Home', short:'AGH', url:'https://adguard.com/zh_cn/adguard-home/overview.html', note:'家庭网络级域名过滤（自建黑名单）', tag:'工具', color:G.green}
+  ]}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const size=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':(n/1024).toFixed(0)+' KB';
+const dur=s=>{if(!s)return '--:--';const m=Math.floor(s/60),x=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
+
+/* ---------- 本地片库 ---------- */
+function render(){
+  const items=LIB.items||[];
+  $('updated').textContent='最近扫描 '+LIB.updated;
+  $('lanAddr').textContent='http://'+LIB.lan+':8099';
+  $('dirList').textContent=(LIB.dirs||[]).join(' / ');
+  const groups=[...new Set(items.map(i=>i.group))];
+  $('filters').innerHTML=['all','4K',...groups].map(g=>{
+    const label=g==='all'?'全部':g==='4K'?'4K 超清':g;
+    return `<button class="pill ${filter===g?'active':''}" data-g="${esc(g)}">${esc(label)}</button>`;
+  }).join('');
+  $('filters').querySelectorAll('.pill').forEach(b=>b.onclick=()=>{filter=b.dataset.g;render()});
+  const q=($('q').value||'').trim().toLowerCase();
+  const list=items.filter(i=>{
+    if(filter==='4K'&&i.quality!=='4K')return false;
+    if(filter!=='all'&&filter!=='4K'&&i.group!==filter)return false;
+    if(q&&!(i.title+i.filename+i.group+i.codec).toLowerCase().includes(q))return false;
+    return true;
+  });
+  if(!heroItem||!list.some(i=>i.id===heroItem.id))heroItem=list[0]||null;
+  renderHero();
+  $('grid').innerHTML=list.map(i=>`
+    <div class="card" data-id="${esc(i.id)}">
+      <div class="thumb">
+        ${i.cover?`<img class="cover" src="${esc(i.cover)}" alt="${esc(i.title)}" loading="lazy">`:''}
+        <span class="badge ${i.quality==='4K'?'q4k':''}">${i.quality==='4K'?'4K UHD':i.quality}</span>
+        <div class="play-over"><div class="play-circle"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div></div>
+      </div>
+      <div class="meta">
+        <h4>${esc(i.title)}</h4>
+        <p>${esc(i.subtitle||i.filename)}</p>
+        <div class="spec"><span>${i.width&&i.height?i.width+'×'+i.height:'视频'}</span><span>${esc(i.codec||i.ext)}</span><span>${dur(i.duration)}</span><span>${size(i.size)}</span></div>
+      </div>
+    </div>`).join('');
+  $('empty').style.display=list.length?'none':'block';
+  $('grid').querySelectorAll('.card').forEach(c=>c.onclick=()=>{
+    const it=list.find(x=>x.id===c.dataset.id);if(!it)return;
+    heroItem=it;play(it);
+  });
+}
+function renderHero(){
+  const i=heroItem;
+  if(!i){$('heroBg').style.opacity=0;$('heroKicker').textContent='本地片库';$('heroTitle').textContent='等待片源接入';
+    $('heroDesc').textContent='将 4K 视频放入媒体目录后点击右上角刷新，即可在此浏览与播放。';$('heroTags').innerHTML='';
+    $('heroPlay').disabled=true;$('heroVlc').disabled=true;return}
+  $('heroPlay').disabled=false;$('heroVlc').disabled=false;
+  $('heroBg').src=i.cover||'';$('heroBg').style.opacity=i.cover?'.72':'0';
+  $('heroKicker').textContent=i.group+(i.subtitle?' · '+i.subtitle:'');
+  $('heroTitle').textContent=i.title;
+  $('heroDesc').textContent=`${i.filename} · 码率 ${i.bitrate?(i.bitrate/1000000).toFixed(1)+' Mbps':'自适应'} · 时长 ${dur(i.duration)} · 大小 ${size(i.size)}`;
+  const tags=[i.quality==='4K'?'4K UHD 3840×2160':(i.width?i.width+'×'+i.height:'高清'),i.codec||i.ext,dur(i.duration),size(i.size),i.group];
+  $('heroTags').innerHTML=tags.map((t,k)=>`<span class="tag ${k===0&&i.quality==='4K'?'gold':''}">${esc(t)}</span>`).join('');
+}
+function play(i){
+  resetBiliPlayer();
+  $('pTitle').textContent=i.title;$('pSpec').textContent=`${i.width}×${i.height} · ${i.codec} · ${dur(i.duration)} · ${size(i.size)}`;
+  $('pVlc').style.display='';
+  const v=$('player');v.style.display='block';v.src=i.stream;v.load();v.play().catch(()=>{});
+  $('modal').classList.add('open');$('pVlc').onclick=()=>openVlc(i);
+}
+function openVlc(i){
+  fetch('/api/open?id='+encodeURIComponent(i.id)).then(r=>r.json()).then(d=>{
+    if(d.ok)toast('已在电脑上用 VLC 打开：'+i.title);
+    else toast(d.error||'VLC 调起失败');
+  }).catch(()=>toast('无法连接本地服务'));
+}
+$('heroPlay').onclick=()=>heroItem&&play(heroItem);
+$('heroVlc').onclick=()=>heroItem&&openVlc(heroItem);
+
+/* ---------- 在线片源 ---------- */
+function playOnline(i){
+  resetBiliPlayer();
+  $('pTitle').textContent=i.title+'（'+i.year+'）';
+  $('pSpec').textContent=`${i.width}×${i.height} · ${i.codec} · ${dur(i.duration)} · ${i.license}`;
+  $('pVlc').style.display='none';
+  const v=$('player');v.style.display='block';v.src=i.stream;v.load();v.play().catch(()=>{toast('正在缓冲远程片源…')});
+  $('modal').classList.add('open');
+}
+function renderOnline(){
+  const items=ONLINE.items||[];
+  $('onlineGrid').innerHTML=items.map(i=>`
+    <div class="card" data-id="${esc(i.id)}">
+      <div class="thumb">
+        <img class="cover" src="${esc(i.cover)}" alt="${esc(i.title)}" loading="lazy">
+        <span class="badge online">${esc(i.quality)} · ${esc(i.codec)}</span>
+        <div class="play-over"><div class="play-circle"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div></div>
+      </div>
+      <div class="meta">
+        <h4>${esc(i.title)} <span style="color:var(--muted);font-weight:500;font-size:12px">${esc(i.year)}</span></h4>
+        <p>${esc(i.desc)}</p>
+        <div class="spec"><span>${i.width}×${i.height}</span><span>${esc(i.codec)}</span><span>${dur(i.duration)}</span><span>${esc((i.license||'').split('·')[0].trim())}</span></div>
+      </div>
+    </div>`).join('');
+  $('onlineGrid').querySelectorAll('.card').forEach(c=>c.onclick=()=>{
+    const it=items.find(x=>x.id===c.dataset.id);if(it)playOnline(it);
+  });
+}
+async function loadOnline(){
+  try{const r=await fetch('/api/online');ONLINE=await r.json();onlineLoaded=true;renderOnline();}
+  catch(e){$('onlineGrid').innerHTML='<p class="app-note">在线片源列表加载失败，请刷新重试。</p>';}
+}
+
+/* ---------- 片源导航 ---------- */
+function renderApps(){
+  $('appsGrid').innerHTML=NAV.map(g=>`
+    <section class="nav-section">
+      <h3>${esc(g.group)}<small>${esc(g.sub||'')}</small></h3>
+      <div class="grid">${g.items.map(a=>`
+        <a class="card" href="${esc(a.url)}" target="_blank" rel="noopener">
+          <div class="thumb app-thumb" style="background:${a.color}">
+            <span class="app-logo">${esc(a.short)}</span>
+            ${a.tag?`<span class="badge">${esc(a.tag)}</span>`:''}
+          </div>
+          <div class="meta">
+            <h4>${esc(a.name)}</h4>
+            <p>${esc(a.note)}</p>
+          </div>
+        </a>`).join('')}</div>
+    </section>`).join('');
+}
+
+/* ---------- 刷视频（B站公开信息流） ---------- */
+const fmtViews=n=>{n=+n||0;if(n>=1e8)return (n/1e8).toFixed(1)+'亿';if(n>=1e4)return (n/1e4).toFixed(1)+'万';return String(n)};
+async function loadFeed(src, force){
+  feedSrc=src||feedSrc;
+  document.querySelectorAll('#feedChips .chip').forEach(c=>c.classList.toggle('active',c.dataset.src===feedSrc));
+  $('feedHint').textContent='加载中…';
+  try{
+    const r=await fetch('/api/feed?src='+feedSrc+(force?'&refresh=1':''));
+    const d=await r.json();
+    FEED.items=d.items||[];feedLoaded=true;heroFeedIdx=0;
+    $('feedHint').textContent=d.error?('接口异常：'+d.error):((d.name||'B站')+' · '+FEED.items.length+' 条 · 更新于 '+d.updated);
+    renderFeed();
+  }catch(e){
+    $('feedHint').textContent='加载失败，请检查网络后点右上角刷新';
+    $('feedShelf').innerHTML='';
+  }
+}
+function renderFeed(){
+  const q=($('q').value||'').trim().toLowerCase();
+  const items=(FEED.items||[]).filter(i=>!q||(i.title+i.owner).toLowerCase().includes(q));
+  if(!items.length){
+    $('fHeroBg').style.opacity=0;
+    $('fHeroKicker').textContent=BILI_FEED_NAMES[feedSrc]||'B站';
+    $('fHeroTitle').textContent='暂时没有可显示的公开视频';
+    $('fHeroDesc').textContent='请点右上角刷新重试，或切换下方频道。';
+    $('fHeroPlay').onclick=null;$('fHeroNext').onclick=null;$('feedShelf').innerHTML='';
+    return;
+  }
+  if(heroFeedIdx>=items.length)heroFeedIdx=0;
+  const h=items[heroFeedIdx];
+  $('fHeroBg').src=h.cover;$('fHeroBg').style.opacity='.72';
+  $('fHeroKicker').textContent=(BILI_FEED_NAMES[feedSrc]||'B站')+' · '+h.owner;
+  $('fHeroTitle').textContent=h.title;
+  $('fHeroDesc').textContent=`${fmtViews(h.views)} 次播放 · 时长 ${dur(h.duration)} · 来源 B站公开视频（官方播放器内嵌播放）`;
+  $('fHeroPlay').onclick=()=>playBili(h,items);
+  $('fHeroNext').onclick=()=>{heroFeedIdx=(heroFeedIdx+1)%items.length;renderFeed()};
+  $('feedShelf').innerHTML=items.map((i,idx)=>`
+    <div class="vcard" data-idx="${idx}">
+      <div class="vthumb">
+        <img src="${esc(i.cover)}" alt="${esc(i.title)}" loading="lazy">
+        <span class="vviews">▶ ${fmtViews(i.views)}</span>
+        <span class="vbadge">${dur(i.duration)}</span>
+        <div class="play-over"><div class="play-circle"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div></div>
+      </div>
+      <div class="vmeta"><h4>${esc(i.title)}</h4><p>${esc(i.owner)}</p></div>
+    </div>`).join('');
+  $('feedShelf').querySelectorAll('.vcard').forEach(c=>c.onclick=()=>{
+    const it=items[+c.dataset.idx];if(!it)return;
+    heroFeedIdx=+c.dataset.idx;playBili(it,items);
+  });
+}
+function resetBiliPlayer(){
+  const f=$('biliFrame');f.src='about:blank';f.style.display='none';
+  $('pBiliOpen').style.display='none';$('pNext').style.display='none';
+  const v=$('player');v.style.display='block';
+}
+function playBili(it, list){
+  currentBili=it;currentBiliList=(list&&list.length)?list:[it];
+  $('pTitle').textContent=it.title;
+  $('pSpec').textContent=`${it.owner} · ${fmtViews(it.views)} 次播放 · ${dur(it.duration)} · 公开接口 + B站官方播放器`;
+  const v=$('player');v.pause();v.removeAttribute('src');v.style.display='none';
+  $('pVlc').style.display='none';
+  $('pBiliOpen').style.display='';$('pBiliOpen').href='https://www.bilibili.com/video/'+it.bvid+'/';
+  $('pNext').style.display=currentBiliList.length>1?'':'none';
+  const f=$('biliFrame');f.style.display='block';
+  f.src='https://player.bilibili.com/player.html?bvid='+encodeURIComponent(it.bvid)+'&page=1&autoplay=1&high_quality=1&danmaku=1';
+  $('modal').classList.add('open');
+}
+$('pNext').onclick=()=>{
+  if(!currentBili||currentBiliList.length<2)return;
+  const idx=currentBiliList.findIndex(x=>x.bvid===currentBili.bvid);
+  const nx=currentBiliList[(idx+1)%currentBiliList.length];
+  if(nx)playBili(nx,currentBiliList);
+};
+
+/* ---------- 视图切换 ---------- */
+function setView(v){
+  view=v;
+  document.querySelectorAll('#viewtabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  $('feedView').style.display=v==='feed'?'':'none';
+  $('localView').style.display=v==='local'?'':'none';
+  $('onlineView').style.display=v==='online'?'':'none';
+  $('appsView').style.display=v==='apps'?'':'none';
+  if(v==='online'&&!onlineLoaded)loadOnline();
+  if(v==='feed'&&!feedLoaded)loadFeed(feedSrc);
+  try{history.replaceState(null,'','#'+v)}catch(e){}
+}
+function closeModal(){
+  $('player').pause();$('player').removeAttribute('src');
+  $('biliFrame').src='about:blank';$('biliFrame').style.display='none';
+  $('player').style.display='block';
+  $('modal').classList.remove('open');
+}
+$('pClose').onclick=closeModal;
+$('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+document.querySelectorAll('#viewtabs .tab').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+document.querySelectorAll('#feedChips .chip').forEach(c=>c.onclick=()=>{if(feedSrc===c.dataset.src&&feedLoaded)return;loadFeed(c.dataset.src,false)});
+$('q').oninput=()=>{if(view==='feed')renderFeed();else render()};
+$('refresh').onclick=()=>{
+  if(view==='feed'){toast('正在刷新 B站信息流…');loadFeed(feedSrc,true)}
+  else if(view==='local'){toast('正在重新扫描片源…');load(true)}
+  else if(view==='online'){loadOnline();toast('已刷新在线片源')}
+};
+
+async function load(force=false){
+  try{const r=await fetch('/api/library'+(force?'?refresh=1':''));LIB=await r.json();render()}
+  catch(e){$('heroTitle').textContent='服务未连接';$('heroDesc').textContent='请确认悦己TV服务已启动。'}
+}
+renderApps();
+const initHash=(location.hash||'').replace('#','');
+setView(['feed','local','online','apps'].includes(initHash)?initHash:'feed');
+load();
+</script>
+</body>
+</html>

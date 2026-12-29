@@ -125,7 +125,7 @@ def gen(name, sample, short, idx):
         d.text((64, yy), ln, font=f_sub, fill=(255, 255, 255, 225))
         yy += 56
 
-    d.text((64, H - 52), "悦己影库 · 片源导航 · yuji.tv", font=f_foot, fill=(255, 255, 255, 150))
+    d.text((64, H - 52), "悦己TV · 片源导航 · yuji.tv", font=f_foot, fill=(255, 255, 255, 150))
     img = Image.alpha_composite(img, layer)
     return img.convert("RGB")
 

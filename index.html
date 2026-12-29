@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>悦己影库 · YUJI TV</title>
+<title>悦己TV · 个人影视门户</title>
 <link rel="icon" href="/app_icon.png">
 <style>
 :root{
@@ -301,7 +301,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
   </div>
   <a class="brand" href="welcome.html" title="返回欢迎页">
     <div class="logo"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
-    <div><h1>悦己影库</h1><small>YUJI TV</small></div>
+    <div><h1>悦己TV</h1><small>YUJI TV</small></div>
   </a>
   <nav class="tabs" id="viewtabs">
     <button class="tab active" data-view="feed">刷视频</button>
@@ -367,7 +367,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
       <img class="hero-bg" id="heroBg" alt="">
       <div class="hero-body">
         <span class="kicker" id="heroKicker">本地片库</span>
-        <h2 id="heroTitle">悦己影库</h2>
+        <h2 id="heroTitle">悦己TV</h2>
         <p id="heroDesc">正在扫描本地 4K 片源…</p>
         <div class="tags" id="heroTags"></div>
         <div class="actions">
@@ -1080,7 +1080,7 @@ $('refresh').onclick=()=>{
 
 async function load(force=false){
   try{const r=await fetch('/api/library'+(force?'?refresh=1':''));LIB=await r.json();render()}
-  catch(e){$('heroTitle').textContent='服务未连接';$('heroDesc').textContent='请确认悦己影库服务已启动。'}
+  catch(e){$('heroTitle').textContent='服务未连接';$('heroDesc').textContent='请确认悦己TV服务已启动。'}
 }
 function bindWinCtl(){
   const bind=(id,fn)=>{const el=$(id);if(!el)return;el.onclick=()=>{try{if(window.pywebview&&window.pywebview.api&&window.pywebview.api[fn])window.pywebview.api[fn]();}catch(e){}};};

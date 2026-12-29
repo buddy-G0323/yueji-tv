@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""悦己影库 - 轻量 4K 媒体门户（零第三方依赖）"""
+"""悦己TV - 轻量 4K 媒体门户（零第三方依赖）"""
 import datetime
 import json
 import mimetypes
@@ -646,7 +646,7 @@ def _desktop_notify(it):
         from winotify import Notification
         note = ("（%s）" % it.get("note")) if it.get("note") else ""
         Notification(
-            app_id="悦己影库",
+            app_id="悦己TV",
             title="预约到点提醒 · %s" % (it.get("platform") or ""),
             msg="%s%s 已到预约时间" % (it.get("name") or "", note),
             duration="long",

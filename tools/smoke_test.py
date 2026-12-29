@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""悦己影库桌面端冒烟测试（经 WebView2 CDP + Win32 响应性采样）。
+"""悦己TV桌面端冒烟测试（经 WebView2 CDP + Win32 响应性采样）。
 
 用法：启动 app.py 时设置 YUJI_DEBUG_PORT=9222，然后运行本脚本。
 """
@@ -37,7 +37,7 @@ def find_window():
             if n:
                 b = ctypes.create_unicode_buffer(n + 1)
                 u.GetWindowTextW(h, b, n + 1)
-                if b.value.startswith("悦己影库"):
+                if b.value.startswith("悦己TV"):
                     found.append((h, b.value))
                     return False
         return True

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Generate 4 iOS-style app icon options for YUJI TV (悦己影库)."""
+"""Generate 4 iOS-style app icon options for YUJI TV (悦己TV)."""
 import math
 from pathlib import Path
 import numpy as np

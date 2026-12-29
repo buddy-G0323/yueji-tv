@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""悦己影库 — 原生桌面应用入口（无边框 macOS 风格窗口；pywebview + WebView2）。
+"""悦己TV — 原生桌面应用入口（无边框 macOS 风格窗口；pywebview + WebView2）。
 
 关键约束（2026-12-29 修复）：
 - js_api 对象绝不可持有 pywebview Window / WinForms 对象引用。pywebview 启动时会
@@ -78,7 +78,7 @@ def _find_app_window():
                 if n:
                     buf = ctypes.create_unicode_buffer(n + 1)
                     u.GetWindowTextW(hwnd, buf, n + 1)
-                    if buf.value.startswith("悦己影库"):
+                    if buf.value.startswith("悦己TV"):
                         found.append(hwnd)
                         return False
             return True
@@ -262,7 +262,7 @@ def main():
         return
     if not ensure_server():
         ctypes.windll.user32.MessageBoxW(
-            None, "本地服务启动失败，请检查 8099 端口或重启应用。", "悦己影库", 0x10
+            None, "本地服务启动失败，请检查 8099 端口或重启应用。", "悦己TV", 0x10
         )
         return
     if _show_existing():
@@ -301,7 +301,7 @@ def main():
 
     api = JsApi()
     win = webview.create_window(
-        "悦己影库",
+        "悦己TV",
         URL,
         width=1440,
         height=900,
