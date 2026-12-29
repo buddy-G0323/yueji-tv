@@ -88,12 +88,15 @@ def main():
               "%.2fs" % (time.time() - t0))
 
         # S4 各视图切换
-        for view, label in [("feed", "刷视频"), ("local", "本地片库"), ("online", "在线片源"), ("apps", "片源导航")]:
+        for view, label, content in [("feed", "刷视频", "#feedShelf"), ("local", "本地片库", "#grid"),
+                                     ("online", "在线片源", "#onlineGrid"), ("apps", "片源导航", "#appsGrid")]:
             t0 = time.time()
             page.locator('#viewtabs .tab[data-view="%s"]' % view).click()
-            page.wait_for_timeout(500)
-            vis = page.evaluate("()=>[...document.querySelectorAll('.view')].filter(e=>getComputedStyle(e).display!=='none').length")
-            check("S4 视图[%s]" % label, vis == 1, "%.2fs" % (time.time() - t0))
+            page.wait_for_timeout(450)
+            vis = page.evaluate("()=>['feedView','localView','onlineView','appsView'].filter(id=>getComputedStyle(document.getElementById(id)).display!=='none').length")
+            cnt = page.locator(content).evaluate("e=>e.children.length")
+            check("S4 视图[%s]" % label, vis == 1 and cnt > 0,
+                  "%.2fs, %s 子元素=%d" % (time.time() - t0, content, cnt))
 
         # S5 高频切换压力 + Win32 响应性
         wins = find_window()
@@ -145,8 +148,12 @@ def main():
               "; ".join(console_errors[:3])[:200])
 
         # S9 通过左上角红点关闭
-        page.locator('#winClose').click()
-        page.wait_for_timeout(1200)
+        try:
+            page.locator('#winClose').click()
+            page.wait_for_timeout(1500)
+        except Exception as e:
+            if "TargetClosed" not in type(e).__name__ and "closed" not in str(e).lower():
+                raise
         closed = len(find_window()) == 0
         check("S9 三色圆点关闭", closed)
 
