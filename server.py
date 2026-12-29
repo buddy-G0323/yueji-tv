@@ -150,6 +150,12 @@ COVER_SEMA = threading.Semaphore(16)   # 限制封面并发下载，防止线程
 STREAM_SEMA = threading.Semaphore(8)   # 限制远程视频代理并发
 APP_MAP = {"data": None}
 BILI_DIR = COVERS_DIR / "bili"
+BILI_QUALITY = {120: "4K 超清", 116: "1080P60 高码率", 112: "1080P+ 高码率",
+                108: "1080P 高帧率", 80: "1080P 高清", 74: "720P60", 64: "720P",
+                32: "480P", 16: "360P"}
+BILI_CID = {}
+BILI_STREAM = {}           # token -> (expire_ts, cdn_url, bvid)
+BILI_STREAM_LOCK = threading.Lock()
 
 
 def _bili_opener():
@@ -797,6 +803,87 @@ def bili_preview_url(bvid):
         return ""
 
 
+def bili_play_sources(bvid):
+    """使用本机已登录 Cookie 请求最高可用画质（DASH 1080P+/4K），返回本地代理地址。
+
+    仅读取公开视频的官方 playurl 接口；会员画质依赖用户自己的登录态，不绕过权限校验。
+    """
+    import secrets
+    if not re.match(r"^BV[0-9A-Za-z]{6,}$", bvid or ""):
+        return {"ok": False, "error": "无效的 BV 号"}
+    try:
+        with BILI_LOCK:
+            hit = BILI_CID.get(bvid)
+        cid = hit
+        if not cid:
+            vj = json.loads(_bili_authed_get("https://api.bilibili.com/x/web-interface/view?bvid=%s" % bvid, timeout=10).decode("utf-8", "replace"))
+            if vj.get("code") != 0:
+                return {"ok": False, "error": vj.get("message") or "无法获取视频信息"}
+            cid = (vj.get("data") or {}).get("cid")
+            if not cid:
+                return {"ok": False, "error": "无法获取视频 CID"}
+            with BILI_LOCK:
+                BILI_CID[bvid] = cid
+        # qn=127 请求最高档；fnval=16 = DASH(MP4/fMP4)，fourk=1 允许大会员 4K
+        qs = "bvid=%s&cid=%s&qn=127&fnval=16&fourk=1&platform=pc" % (bvid, cid)
+        pj = json.loads(_bili_authed_get("https://api.bilibili.com/x/player/playurl?" + qs, timeout=10).decode("utf-8", "replace"))
+        if pj.get("code") != 0:
+            return {"ok": False, "error": pj.get("message") or "playurl 接口失败"}
+        data = pj.get("data") or {}
+        dash = data.get("dash") or {}
+        vlist = dash.get("video") or []
+        alist = dash.get("audio") or []
+        video_url, audio_url, qn = "", "", int(data.get("quality") or 0)
+
+        if vlist:
+            # 在最高画质档中优先 H.264(avc1)，兼顾画质与 WebView2 解码兼容性
+            best_id = max(int(x.get("id") or 0) for x in vlist)
+            top = [x for x in vlist if int(x.get("id") or 0) == best_id]
+            pick = next((x for x in top if "avc1" in (x.get("codecs") or "")), top[0])
+            video_url = pick.get("baseUrl") or pick.get("backup_url", [""])[0] or ""
+            qn = best_id
+            if alist:
+                best_ab = max(int(x.get("bandwidth") or 0) for x in alist)
+                apick = next((x for x in alist if int(x.get("bandwidth") or 0) == best_ab and "mp4a" in (x.get("codecs") or "")),
+                             max(alist, key=lambda x: int(x.get("bandwidth") or 0)))
+                audio_url = apick.get("baseUrl") or (apick.get("backup_url") or [""])[0] or ""
+        if not video_url:
+            durl = data.get("durl") or []
+            video_url = (durl[0].get("url") if durl else "") or ""
+            qn = qn or int(data.get("quality") or 0)
+        if not video_url:
+            return {"ok": False, "error": "未返回可用播放地址"}
+
+        def _token(url):
+            t = secrets.token_hex(12)
+            with BILI_STREAM_LOCK:
+                now = time.time()
+                for k in [k for k, v in BILI_STREAM.items() if v[0] < now]:
+                    BILI_STREAM.pop(k, None)
+                BILI_STREAM[t] = (now + 7200, url, bvid)
+            return "/bili_stream/" + t
+
+        a = _bili_auth()
+        return {
+            "ok": True, "bvid": bvid, "qn": qn,
+            "quality": BILI_QUALITY.get(qn, str(qn) + "P"),
+            "video": _token(video_url),
+            "audio": _token(audio_url) if audio_url else "",
+            "loggedIn": bool(a.get("cookie")),
+            "mode": "dash" if alist and audio_url else "durl",
+        }
+    except Exception as e:
+        return {"ok": False, "error": str(e)[:120]}
+
+
+def bili_stream_url(token):
+    with BILI_STREAM_LOCK:
+        e = BILI_STREAM.get(token)
+    if not e or e[0] < time.time():
+        return None
+    return e[1], e[2]
+
+
 def media_dirs():
     dirs = list(DEFAULT_DIRS)
     extra = ROOT / "dirs.txt"
@@ -1030,18 +1117,20 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    def proxy_stream(self, url, range_header):
+    def proxy_stream(self, url, range_header, extra_headers=None):
         """服务端代理远程视频流：透传 Range、统一 UA、429/503 退避重试。"""
         if not STREAM_SEMA.acquire(timeout=2):
             self.send_error(503, "同时播放数量过多，请稍后重试")
             return
         try:
-            self._proxy_stream_inner(url, range_header)
+            self._proxy_stream_inner(url, range_header, extra_headers=extra_headers)
         finally:
             STREAM_SEMA.release()
 
-    def _proxy_stream_inner(self, url, range_header):
+    def _proxy_stream_inner(self, url, range_header, extra_headers=None):
         headers = {"User-Agent": UPSTREAM_UA, "Accept": "*/*"}
+        if extra_headers:
+            headers.update(extra_headers)
         if range_header:
             headers["Range"] = range_header
         resp = None
@@ -1066,7 +1155,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             status = getattr(resp, "status", 200)
             self.send_response(status)
-            ctype = resp.headers.get("Content-Type") or "video/webm"
+            ctype = resp.headers.get("Content-Type") or "video/mp4"
+            if ctype.startswith("application/octet-stream"):
+                ctype = "video/mp4"
             self.send_header("Content-Type", ctype)
             for h in ("Content-Length", "Content-Range", "Accept-Ranges"):
                 v = resp.headers.get(h)
@@ -1145,6 +1236,24 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(404)
                 return
             self.send_file(p, "image/png", cache_control="public, max-age=86400")
+            return
+        if route == "/api/bili/play":
+            bvid = (q.get("bvid") or [""])[0]
+            self.send_json(bili_play_sources(bvid))
+            return
+        if route.startswith("/bili_stream/"):
+            tok = route[len("/bili_stream/"):].strip("/")
+            found = bili_stream_url(tok)
+            if not found:
+                self.send_error(404, "播放链接已过期，请重新打开视频")
+                return
+            url, bvid = found
+            self.proxy_stream(url, self.headers.get("Range"), extra_headers={
+                "User-Agent": BILI_UA,
+                "Referer": "https://www.bilibili.com/video/%s/" % bvid,
+                "Origin": "https://www.bilibili.com",
+                "Cookie": _bili_auth().get("cookie") or "",
+            })
             return
         if route == "/api/bili/status":
             a = _bili_auth()

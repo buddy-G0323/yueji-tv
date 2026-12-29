@@ -140,6 +140,21 @@ def main():
         check("S3c 播放流畅与全屏", q["ready"] >= 3 and q["total"] > 0 and drop_rate < 0.2 and q["fsBtn"] and fs and fs_off,
               "首帧=%.2fs, 丢帧=%d/%d (%.0f%%), 全屏切换=%s/%s" % (play_start, q["drop"], q["total"], drop_rate * 100, fs, fs_off))
 
+        # S3d B站已登录最高画质直连（DASH 音视频代理）
+        page.locator('#viewtabs .tab[data-view="feed"]').click()
+        page.wait_for_timeout(300)
+        page.locator("#feedShelf .vcard").first.click()
+        try:
+            page.wait_for_function("()=>{const v=document.getElementById('player');return v.src.includes('/bili_stream/')&&v.readyState>=3}", timeout=12000)
+        except Exception:
+            pass
+        bq = page.evaluate("""()=>{const v=document.getElementById('player'),a=document.getElementById('biliAudio');
+          return {spec:document.getElementById('pSpec').textContent,src:v.src,w:v.videoWidth,h:v.videoHeight,asrc:a.getAttribute('src')||''};}""")
+        page.locator("#pClose").click()
+        page.wait_for_timeout(200)
+        ok_hd = "/bili_stream/" in bq["src"] and max(bq["w"], bq["h"]) >= 1080 and "已登录最高画质直连" in bq["spec"]
+        check("S3d B站最高画质直连", ok_hd, "%s · %dx%d · 音频=%s" % (bq["spec"][:36], bq["w"], bq["h"], bool(bq["asrc"])))
+
         # S4 各视图切换
         for view, label, content in [("feed", "刷视频", "#feedShelf"), ("local", "本地片库", "#grid"),
                                      ("online", "在线片源", "#onlineGrid"), ("apps", "片源导航", "#appsGrid")]:

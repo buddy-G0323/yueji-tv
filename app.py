@@ -272,11 +272,15 @@ def main():
 
     # Windows 11 26H2 + WebView2 159 下，未签名宿主进程启动的 WebView2 沙箱会失败，
     # 导致浏览器子进程立即退出、页面导航 ConnectionAborted、窗口白屏并触发 AppHang。
-    # 默认 --no-sandbox 修复未签名宿主下 WebView2 沙箱初始化失败；
-    # --disable-gpu-compositing 关闭软件合成开销但保留硬件视频解码，
-    # 实测 4K H.264 连续播放丢帧 0~1（纯 --no-sandbox 偶发 MEDIA_ERR_DECODE，
-    # --disable-gpu 则软解导致 65% 丢帧）。可用 YUJI_WEBVIEW_ARGS 覆盖。
-    extra_args = os.environ.get("YUJI_WEBVIEW_ARGS", "--no-sandbox --disable-gpu-compositing")
+    # 默认参数组合（经 A/B 实测）：
+    # - --no-sandbox：修复未签名宿主下 WebView2 沙箱初始化失败/白屏/AppHang
+    # - --disable-gpu-compositing：关闭软件合成开销，保留硬件视频解码（4K 丢帧 0~1）
+    # - --disable-features=AudioServiceSandbox,AudioServiceOutOfProcess：修复冷启动
+    #   PipelineStatus::AUDIO_RENDERER_ERROR（MEDIA_ERR_DECODE）
+    extra_args = os.environ.get(
+        "YUJI_WEBVIEW_ARGS",
+        "--no-sandbox --disable-gpu-compositing --disable-features=AudioServiceSandbox,AudioServiceOutOfProcess",
+    )
     _BaseProps = edgechromium.CoreWebView2CreationProperties
 
     class _SafeProps(_BaseProps):

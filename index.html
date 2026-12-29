@@ -428,6 +428,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
     <div class="player-stage">
       <video id="player" controls autoplay playsinline></video>
       <iframe id="biliFrame" style="display:none" allowfullscreen allow="autoplay; fullscreen; picture-in-picture" scrolling="no" frameborder="0"></iframe>
+      <audio id="biliAudio" preload="auto"></audio>
     </div>
     <div class="player-foot"><span id="pSpec"></span></div>
   </div>
@@ -610,7 +611,7 @@ function play(i){
   $('pTitle').textContent=i.title;$('pSpec').textContent=`${i.width}×${i.height} · ${i.codec} · ${dur(i.duration)} · ${size(i.size)}`;
   $('pVlc').style.display='';$('pFull').style.display='';
   $('modal').classList.add('open');document.body.classList.add('playing');
-  const v=$('player');v.style.display='block';v.preload='auto';v.src=i.stream;
+  const v=$('player');v.dataset.decodeRetry='0';v.style.display='block';v.preload='auto';v.src=i.stream;
   v.load();v.play().catch(()=>{});
   $('pVlc').onclick=()=>openVlc(i);
 }
@@ -630,7 +631,7 @@ function playOnline(i){
   $('pSpec').textContent=`${i.width}×${i.height} · ${i.codec} · ${dur(i.duration)} · ${i.license}`;
   $('pVlc').style.display='none';$('pFull').style.display='';
   $('modal').classList.add('open');document.body.classList.add('playing');
-  const v=$('player');v.style.display='block';v.preload='auto';v.src=i.stream;
+  const v=$('player');v.dataset.decodeRetry='0';v.style.display='block';v.preload='auto';v.src=i.stream;
   v.load();v.play().catch(()=>{toast('正在缓冲远程片源…')});
 }
 function renderOnline(){
@@ -742,23 +743,81 @@ function renderFeed(){
     heroFeedIdx=+c.dataset.idx;playBili(it,items);
   });
 }
+let biliSyncTimer=null,biliReqSeq=0;
+function stopBiliAudio(){
+  const a=$('biliAudio');a.pause();a.removeAttribute('src');
+  try{a.load()}catch(e){}
+  if(biliSyncTimer){clearInterval(biliSyncTimer);biliSyncTimer=null}
+}
+function syncBiliAudio(){
+  const v=$('player'),a=$('biliAudio');
+  if(!a.getAttribute('src'))return;
+  try{
+    if(Math.abs(a.currentTime-v.currentTime)>0.35)a.currentTime=v.currentTime;
+    if(!v.paused&&a.paused)a.play().catch(()=>{});
+    if(v.paused&&!a.paused)a.pause();
+    if(Math.abs(a.playbackRate-v.playbackRate)>0.01)a.playbackRate=v.playbackRate;
+  }catch(e){}
+}
 function resetBiliPlayer(){
+  stopBiliAudio();
   const f=$('biliFrame');f.src='about:blank';f.style.display='none';
   $('pBiliOpen').style.display='none';$('pNext').style.display='none';
   const v=$('player');v.style.display='block';
 }
-function playBili(it, list){
-  currentBili=it;currentBiliList=(list&&list.length)?list:[it];
-  $('pTitle').textContent=it.title;
-  $('pSpec').textContent=`${it.owner} · ${fmtViews(it.views)} 次播放 · ${dur(it.duration)} · 公开接口 + B站官方播放器`;
+function playBiliEmbed(it){
   const v=$('player');v.pause();v.removeAttribute('src');v.style.display='none';
-  $('pVlc').style.display='none';
-  $('pBiliOpen').style.display='';$('pBiliOpen').href='https://www.bilibili.com/video/'+it.bvid+'/';
-  $('pNext').style.display=currentBiliList.length>1?'':'none';
+  stopBiliAudio();
   const f=$('biliFrame');f.style.display='block';
   f.src='https://player.bilibili.com/player.html?bvid='+encodeURIComponent(it.bvid)+'&page=1&autoplay=1&high_quality=1&danmaku=1';
-  $('modal').classList.add('open');
+  $('pSpec').textContent=`${it.owner} · ${fmtViews(it.views)} 次播放 · ${dur(it.duration)} · B站官方内嵌播放器`;
 }
+async function playBili(it, list){
+  currentBili=it;currentBiliList=(list&&list.length)?list:[it];
+  const seq=++biliReqSeq;
+  $('pTitle').textContent=it.title;
+  $('pSpec').textContent='正在获取最高可用画质…';
+  const v=$('player');v.pause();v.removeAttribute('src');v.style.display='block';
+  stopBiliAudio();
+  $('pVlc').style.display='none';$('pFull').style.display='';
+  $('pBiliOpen').style.display='';$('pBiliOpen').href='https://www.bilibili.com/video/'+it.bvid+'/';
+  $('pNext').style.display=currentBiliList.length>1?'':'none';
+  $('biliFrame').src='about:blank';$('biliFrame').style.display='none';
+  $('modal').classList.add('open');document.body.classList.add('playing');
+  let d=null;
+  try{
+    const ctl=new AbortController(),tmr=setTimeout(()=>ctl.abort(),12000);
+    try{d=await (await fetch('/api/bili/play?bvid='+encodeURIComponent(it.bvid),{signal:ctl.signal})).json();}
+    finally{clearTimeout(tmr)}
+  }catch(e){}
+  if(seq!==biliReqSeq)return;
+  if(!d||!d.ok||!d.video){playBiliEmbed(it);return}
+  $('pSpec').textContent=`${d.quality} · ${it.owner} · ${fmtViews(it.views)} 次播放${d.loggedIn?' · 已登录最高画质直连':''}`;
+  v.style.display='block';v.preload='auto';v.dataset.decodeRetry='0';v.src=d.video;
+  v.load();v.play().catch(()=>{});
+  if(d.audio){
+    const a=$('biliAudio');a.src=d.audio;
+    if(biliSyncTimer)clearInterval(biliSyncTimer);
+    biliSyncTimer=setInterval(syncBiliAudio,1000);
+    v.addEventListener('ended',()=>a.pause(),{once:true});
+  }
+}
+function bindVideoEvents(v){
+  ['play','pause','seeking','seeked','ratechange','loadedmetadata','timeupdate'].forEach(ev=>v.addEventListener(ev,syncBiliAudio));
+  v.dataset.decodeRetry=v.dataset.decodeRetry||'0';
+  v.addEventListener('error',()=>{
+    const n=+(v.dataset.decodeRetry||0);
+    if(!v.error||v.error.code!==3||n>=2||!v.getAttribute('src'))return;
+    const src=v.getAttribute('src'),parent=v.parentNode;
+    const fresh=document.createElement('video');
+    fresh.id='player';fresh.controls=true;fresh.autoplay=true;fresh.setAttribute('playsinline','');
+    fresh.style.cssText=v.style.cssText;fresh.dataset.decodeRetry=String(n+1);
+    bindVideoEvents(fresh);
+    if(parent)parent.replaceChild(fresh,v);
+    fresh.src=src;fresh.load();fresh.play().catch(()=>{});
+  });
+}
+bindVideoEvents($('player'));
 $('pNext').onclick=()=>{
   if(!currentBili||currentBiliList.length<2)return;
   const idx=currentBiliList.findIndex(x=>x.bvid===currentBili.bvid);
@@ -994,6 +1053,7 @@ function closeModal(){
     try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}
   }
   $('player').pause();$('player').removeAttribute('src');
+  stopBiliAudio();
   $('biliFrame').src='about:blank';$('biliFrame').style.display='none';
   $('player').style.display='block';
   $('modal').classList.remove('open');document.body.classList.remove('playing');
