@@ -1,0 +1,15 @@
+# 核心服务端（server.py）无第三方依赖，仅用 Python 标准库
+# 以下按需安装：
+
+# 原生桌面窗口（app.py）
+pywebview>=6.0
+
+# 可选：B站扫码登录的二维码图片
+qrcode>=7.4
+pillow>=10.0
+
+# 可选：Windows 预约到点系统通知（仅 Windows 生效）
+winotify>=1.1.0; sys_platform == "win32"
+
+# 可选：tools/make_shortcut.py 生成桌面快捷方式
+pylnk3>=0.4

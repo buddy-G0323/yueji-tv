@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 运行时生成的数据（含个人隐私，切勿提交）
+/secrets/
+/covers/bili/
+/meta.json
+/watchlist.json
+/app_error.log
+/dirs.txt
+/media/
+/bin/
+
+# 临时 / 截图工作区
+/shots/
+/out/
+*.tmp

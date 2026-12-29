@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>悦己影库 · 欢迎</title>
+<link rel="icon" href="/app_icon.png">
+<style>
+:root{
+  --text:#1d1d1f; --sub:#6e6e73; --faint:#86868b; --blue:#0071e3;
+  --ease:cubic-bezier(.3,.8,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,"SF Pro Display","SF Pro Text","PingFang SC","Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;color:var(--text);
+  background:radial-gradient(900px 500px at 88% -10%,rgba(0,113,227,.10),transparent 60%),radial-gradient(760px 420px at 2% 2%,rgba(122,74,255,.09),transparent 55%),#f5f5f7;
+  display:flex;flex-direction:column;height:100vh;overflow:hidden;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:12px;padding:11px clamp(14px,3vw,36px);background:rgba(255,255,255,.72);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border-bottom:1px solid rgba(0,0,0,.07);z-index:5;flex-shrink:0}
+.traffic{display:flex;gap:7px;flex-shrink:0}
+.traffic .tl{width:12px;height:12px;border-radius:50%;padding:0;display:block;cursor:pointer;transition:filter .15s}
+.traffic .tl.close{background:#ff5f57}.traffic .tl.min{background:#febc2e}.traffic .tl.max{background:#28c840}
+.traffic .tl:hover{filter:brightness(.82)}
+.brand{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#8a44e0 0%,#e0455f 52%,#ff9a3d 100%);display:grid;place-items:center;box-shadow:0 3px 10px rgba(224,69,95,.3)}
+.logo svg{width:13px;height:13px;fill:#fff;margin-left:1px}
+.brand h1{font-size:15px;font-weight:700;line-height:1.1}
+.brand small{display:block;font-size:8.5px;letter-spacing:.22em;color:var(--sub);font-weight:700;margin-top:1px}
+.spacer{flex:1}
+.login-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:600;background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(0,113,227,.25);transition:all .2s var(--ease);white-space:nowrap}
+.login-btn:hover{background:#0077ed;transform:translateY(-1px)}
+.login-btn.on{background:rgba(0,0,0,.06);color:var(--text);box-shadow:none}
+.ghost-btn{padding:7px 14px;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#fff;font-size:12.5px;font-weight:600;color:var(--text);text-decoration:none;white-space:nowrap;transition:all .2s var(--ease)}
+.ghost-btn:hover{background:#f2f2f4}
+
+/* posters */
+.posters{flex:1;display:flex;gap:12px;padding:14px clamp(14px,3vw,36px) 10px;min-height:0}
+.poster{position:relative;flex:1 1 0;min-width:0;border-radius:20px;overflow:hidden;text-decoration:none;color:#fff;
+  box-shadow:0 14px 40px rgba(0,0,0,.16);outline:none;background:#1c1c20;
+  transition:flex .55s var(--ease),box-shadow .45s var(--ease)}
+.poster:hover,.poster:focus-visible{flex:1.78 1 0}
+.poster:focus-visible{box-shadow:0 0 0 4px rgba(0,113,227,.6),0 14px 40px rgba(0,0,0,.22)}
+.poster[data-key="feed"]{background:linear-gradient(135deg,#ff5f6d,#5c1030)}
+.poster[data-key="local"]{background:linear-gradient(135deg,#1d2b64,#4a5db0)}
+.poster[data-key="online"]{background:linear-gradient(135deg,#0f2027,#2c5364)}
+.poster[data-key="apps"]{background:linear-gradient(135deg,#0a84ff,#5e5ce6 55%,#bf5af2)}
+.pbg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center 42%;filter:brightness(1.12) contrast(1.03);transition:transform .5s var(--ease),filter .4s}
+.pbg-blur{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(28px) brightness(.72) saturate(1.25);opacity:.95;pointer-events:none}
+.poster:hover .pbg,.poster:focus-visible .pbg{transform:scale(1.04);filter:brightness(1.06)}
+.pshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,14,26,.30) 0%,rgba(12,14,26,.48) 42%,rgba(9,11,20,.94) 100%)}
+.pcontent{position:absolute;left:clamp(16px,2vw,28px);right:clamp(16px,2vw,28px);bottom:clamp(18px,3.2vh,36px);z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.pnum{font-size:11px;font-weight:800;letter-spacing:.28em;opacity:.75}
+.poster h2{font-size:clamp(24px,2.9vw,44px);font-weight:800;letter-spacing:-.01em;line-height:1.05;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.psub{font-size:clamp(11px,.95vw,14px);color:rgba(255,255,255,.85);line-height:1.55;opacity:0;transform:translateY(6px);transition:all .35s var(--ease);max-width:92%}
+.poster:hover .psub,.poster:focus-visible .psub{opacity:1;transform:none}
+.pgo{margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:999px;background:rgba(255,255,255,.94);color:#111;font-size:12.5px;font-weight:700;opacity:0;transform:translateY(6px);transition:all .35s var(--ease) .04s}
+.poster:hover .pgo,.poster:focus-visible .pgo{opacity:1;transform:none}
+.foot{padding:0 clamp(14px,3vw,36px) 10px;font-size:11.5px;color:var(--faint);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0}
+.foot b{color:var(--sub);font-weight:600}
+
+/* TV 大屏 */
+@media(min-width:1500px){
+  .posters{gap:16px}
+  .poster h2{font-size:54px}
+  .pnum{font-size:14px}
+  .psub{font-size:17px}
+  .pgo{font-size:15px;padding:10px 22px}
+  .brand h1{font-size:19px}
+  .login-btn,.ghost-btn{font-size:15px;padding:9px 18px}
+  .foot{font-size:14px}
+}
+@media(min-width:2300px){
+  .poster h2{font-size:74px}
+  .psub{font-size:22px}
+  .pgo{font-size:19px;padding:12px 28px}
+}
+
+/* 手机竖屏：纵向堆叠 */
+@media(max-width:760px){
+  body{overflow:auto;height:auto;min-height:100vh;display:block}
+  .top{padding:10px 12px;gap:8px}
+  .traffic{display:none}
+  .ghost-btn{display:none}
+  .posters{flex-direction:column;padding:10px 12px;gap:10px}
+  .poster,.poster:hover,.poster:focus-visible{flex:none;height:25vh;min-height:158px;max-height:230px}
+  .poster h2{font-size:26px}
+  .psub,.pgo{opacity:1;transform:none}
+  .foot{padding:4px 14px 16px}
+}
+
+/* login modal */
+.lmodal{position:fixed;inset:0;z-index:60;background:rgba(20,22,30,.45);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:20px}
+.lmodal.open{display:flex}
+.lbox{width:min(370px,100%);background:#fff;border-radius:18px;padding:22px 24px 18px;box-shadow:0 24px 70px rgba(0,0,0,.24);text-align:center;position:relative}
+.lbox h3{font-size:17px;font-weight:700;margin-bottom:4px}
+.lsub{font-size:12px;color:var(--sub);margin-bottom:14px;line-height:1.6}
+.qr{width:206px;height:206px;margin:0 auto 12px;border-radius:12px;border:1px solid rgba(0,0,0,.08);display:grid;place-items:center;position:relative;overflow:hidden;background:#fff}
+.qr img{width:192px;height:192px;display:block;transition:opacity .2s}
+.qrexp{position:absolute;inset:0;background:rgba(255,255,255,.95);display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:12.5px;font-weight:600}
+.lstatus{font-size:12.5px;color:var(--blue);font-weight:600;min-height:18px;margin-bottom:10px}
+.lref{padding:6px 14px;border-radius:7px;border:1px solid rgba(0,0,0,.12);background:#fff;font-size:12px;font-weight:600}
+.lref:hover{background:#f2f2f4}
+.lclose{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.06);font-size:16px;line-height:1}
+.lclose:hover{background:#ff453a;color:#fff}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);z-index:80;padding:9px 18px;border-radius:10px;background:rgba(29,29,31,.92);color:#fff;font-size:12.5px;opacity:0;transition:.28s var(--ease);pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="traffic">
+    <button class="tl close" id="winClose" title="关闭" aria-label="关闭"></button>
+    <button class="tl min" id="winMin" title="最小化" aria-label="最小化"></button>
+    <button class="tl max" id="winMax" title="最大化 / 还原" aria-label="最大化或还原"></button>
+  </div>
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+    <div><h1>悦己影库</h1><small>YUJI TV</small></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="login-btn" id="loginBtn">登录 B 站</button>
+  <a class="ghost-btn" href="index.html#feed">直接进入 →</a>
+</header>
+
+<main class="posters" id="posters">
+  <a class="poster" href="index.html#feed" data-key="feed">
+    <img class="pbg-blur" id="bgFeedB" alt="">
+    <img class="pbg" id="bgFeed" alt="">
+    <div class="pshade"></div>
+    <div class="pcontent">
+      <span class="pnum">01</span>
+      <h2>刷视频</h2>
+      <p class="psub">B站破茧混合 · 为你推荐 · 关注博主最新视频 hover 预览</p>
+      <span class="pgo">进入 →</span>
+    </div>
+  </a>
+  <a class="poster" href="index.html#local" data-key="local">
+    <img class="pbg-blur" id="bgLocalB" alt="">
+    <img class="pbg" id="bgLocal" alt="">
+    <div class="pshade"></div>
+    <div class="pcontent">
+      <span class="pnum">02</span>
+      <h2>本地片库</h2>
+      <p class="psub">4K 私藏 · 海报墙 · VLC 联动播放</p>
+      <span class="pgo">进入 →</span>
+    </div>
+  </a>
+  <a class="poster" href="index.html#online" data-key="online">
+    <img class="pbg-blur" id="bgOnlineB" alt="">
+    <img class="pbg" id="bgOnline" alt="">
+    <div class="pshade"></div>
+    <div class="pcontent">
+      <span class="pnum">03</span>
+      <h2>在线片源</h2>
+      <p class="psub">Blender 开源电影 · CC 授权 · 本地代理秒播</p>
+      <span class="pgo">进入 →</span>
+    </div>
+  </a>
+  <a class="poster" href="index.html#apps" data-key="apps">
+    <div class="pshade"></div>
+    <div class="pcontent">
+      <span class="pnum">04</span>
+      <h2>片源导航</h2>
+      <p class="psub">46 个正版与合法免费入口 · 避坑自检 · 举报渠道</p>
+      <span class="pgo">进入 →</span>
+    </div>
+  </a>
+</main>
+
+<footer class="foot">
+  <span>手机 / 平板 / 电视：同一 Wi-Fi 打开 <b id="lanAddr">http://&lt;本机局域网IP&gt;:8099</b></span>
+  <span>登录态仅保存在本机 · 官方接口 + 官方播放器</span>
+</footer>
+
+<div class="lmodal" id="loginModal">
+  <div class="lbox">
+    <button class="lclose" id="lmClose" title="关闭">×</button>
+    <h3>登录 B 站</h3>
+    <p class="lsub">用「哔哩哔哩」App 扫码登录<br>解锁「为你推荐」并同步关注博主</p>
+    <div class="qr">
+      <img id="qrImg" alt="二维码">
+      <div class="qrexp" id="qrExpired">二维码已过期<br><button class="lref" id="qrRefresh2">重新生成</button></div>
+    </div>
+    <p class="lstatus" id="qrStatus">正在生成二维码…</p>
+    <button class="lref" id="qrRefresh">刷新二维码</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let qrKey=null,qrTimer=null;
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
+function setLogin(s){
+  const b=$('loginBtn');
+  if(s&&s.loggedIn){b.textContent='已登录 · '+(s.uname||'B站');b.classList.add('on');}
+  else{b.textContent='登录 B 站';b.classList.remove('on');}
+}
+async function loadStatus(){
+  try{const r=await fetch('/api/bili/status');const s=await r.json();setLogin(s);}catch(e){}
+}
+function stopQr(){if(qrTimer){clearInterval(qrTimer);qrTimer=null;}qrKey=null;}
+async function newQr(){
+  stopQr();
+  $('qrStatus').textContent='正在生成二维码…';$('qrExpired').style.display='none';$('qrImg').style.opacity=.25;
+  try{
+    const r=await fetch('/api/bili/login/qr',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const d=await r.json();
+    if(!d.ok){$('qrStatus').textContent='二维码生成失败：'+(d.error||'');return;}
+    qrKey=d.key;$('qrImg').src='/api/bili/qr?key='+encodeURIComponent(d.key);$('qrImg').style.opacity=1;
+    $('qrStatus').textContent='请用「哔哩哔哩」App 扫码登录';
+    qrTimer=setInterval(pollQr,2000);
+  }catch(e){$('qrStatus').textContent='无法连接本地服务';}
+}
+async function pollQr(){
+  if(!qrKey)return;
+  try{
+    const r=await fetch('/api/bili/login/poll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:qrKey})});
+    const d=await r.json();
+    if(d.message)$('qrStatus').textContent=d.message;
+    if(d.status==='ok'){
+      stopQr();$('loginModal').classList.remove('open');
+      setLogin({loggedIn:true,uname:d.uname});
+      toast('已登录：'+(d.uname||'B站'));
+    }else if(d.status==='expired'){stopQr();$('qrExpired').style.display='flex';}
+  }catch(e){}
+}
+$('loginBtn').onclick=()=>{$('loginModal').classList.add('open');newQr();};
+$('lmClose').onclick=()=>{stopQr();$('loginModal').classList.remove('open');};
+$('loginModal').onclick=e=>{if(e.target===$('loginModal'))$('lmClose').click();};
+$('qrRefresh').onclick=newQr;
+$('qrRefresh2').onclick=newQr;
+
+/* 背景海报图（并行拉取，失败保留渐变底） */
+function setBg(id,url){if(url){const im=$(id);if(im){im.onerror=()=>im.removeAttribute('src');im.src=url;}const b=$(id+'B');if(b){b.onerror=()=>b.removeAttribute('src');b.src=url;}}}
+fetch('/api/feed?src=mix').then(r=>r.json()).then(d=>{const it=(d.items||[])[0];if(it&&it.cover)setBg('bgFeed',it.cover);}).catch(()=>{});
+fetch('/api/library').then(r=>r.json()).then(d=>{
+  const it=(d.items||[]).find(x=>x.cover);if(it)setBg('bgLocal',it.cover);
+  if(d.lan)$('lanAddr').textContent='http://'+d.lan+':'+(location.port||'8099');
+}).catch(()=>{});
+fetch('/api/online').then(r=>r.json()).then(d=>{const it=(d.items||[])[1]||(d.items||[])[0];if(it&&it.cover)setBg('bgOnline',it.cover);}).catch(()=>{});
+
+/* TV/键盘：方向键在海报间移动焦点，Enter 进入 */
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    const ps=[...document.querySelectorAll('.poster')];
+    const i=ps.indexOf(document.activeElement);
+    if(i>=0){e.preventDefault();ps[(i+(e.key==='ArrowRight'?1:ps.length-1))%ps.length].focus();}
+    else if(e.key==='ArrowRight'){e.preventDefault();ps[0].focus();}
+  }
+  if(e.key==='Escape')$('lmClose').click();
+});
+
+/* 左上角三色圆点 → 窗口控制（仅桌面应用内生效） */
+function bindWinCtl(){
+  const bind=(id,fn)=>{const el=$(id);if(!el)return;el.onclick=()=>{try{if(window.pywebview&&window.pywebview.api&&window.pywebview.api[fn])window.pywebview.api[fn]();}catch(e){}};};
+  bind('winClose','close');bind('winMin','minimize');bind('winMax','toggle_max');
+}
+bindWinCtl();
+window.addEventListener('pywebviewready',bindWinCtl);
+function bindDrag(){
+  const hd=document.querySelector('header');if(!hd)return;
+  hd.addEventListener('mousedown',e=>{
+    if(e.button!==0)return;
+    if(e.target.closest('button,a,input,select,textarea'))return;
+    if(window.pywebview&&window.pywebview.api&&window.pywebview.api.drag)window.pywebview.api.drag();
+  });
+}
+bindDrag();
+
+loadStatus();
+</script>
+</body>
+</html>

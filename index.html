@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>悦己影库 · YUJI TV</title>
+<link rel="icon" href="/app_icon.png">
+<style>
+:root{
+  --bg:#f5f5f7; --card:#ffffff; --text:#1d1d1f; --sub:#6e6e73; --faint:#86868b;
+  --line:rgba(0,0,0,.08); --blue:#0071e3; --ease:cubic-bezier(.25,.8,.25,1);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.05);
+  --shadow-md:0 8px 26px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.05);
+  --shadow-lg:0 24px 70px rgba(0,0,0,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  color:var(--text);
+  font-family:-apple-system,"SF Pro Display","SF Pro Text","PingFang SC","Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(900px 500px at 88% -10%, rgba(0,113,227,.10), transparent 60%),
+    radial-gradient(760px 420px at 2% 2%, rgba(122,74,255,.09), transparent 55%),
+    linear-gradient(rgba(0,0,0,.028) 1px, transparent 1px) 0 0/34px 34px,
+    linear-gradient(90deg, rgba(0,0,0,.028) 1px, transparent 1px) 0 0/34px 34px,
+    #f5f5f7;
+  background-attachment:fixed;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+::-webkit-scrollbar{height:8px;width:8px}::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+
+/* Header — macOS toolbar */
+header{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:13px;padding:11px clamp(16px,3.5vw,44px);
+  background:rgba(255,255,255,.72);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);
+  border-bottom:1px solid rgba(0,0,0,.07)}
+.traffic{display:flex;gap:7px;flex-shrink:0}
+.traffic .tl{width:12px;height:12px;border-radius:50%;padding:0;display:block;cursor:pointer;transition:filter .15s}
+.traffic .tl.close{background:#ff5f57}.traffic .tl.min{background:#febc2e}.traffic .tl.max{background:#28c840}
+.traffic .tl:hover{filter:brightness(.82)}
+.brand{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#8a44e0 0%,#e0455f 52%,#ff9a3d 100%);display:grid;place-items:center;box-shadow:0 3px 10px rgba(224,69,95,.3)}
+.logo svg{width:13px;height:13px;fill:#fff;margin-left:1px}
+.brand h1{font-size:15px;font-weight:700;line-height:1.1}
+.brand small{display:block;font-size:8.5px;letter-spacing:.22em;color:var(--sub);font-weight:700;margin-top:1px}
+.tabs{display:flex;align-items:center;background:rgba(0,0,0,.055);padding:3px;border-radius:9px;flex-shrink:0}
+.tab{padding:6px 14px;border-radius:7px;font-size:12.5px;font-weight:600;color:#515154;transition:all .2s var(--ease);white-space:nowrap}
+.tab:hover{color:#1d1d1f}
+.tab.active{background:#fff;color:#1d1d1f;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.search{position:relative;flex:1;max-width:260px;margin-left:auto}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;fill:var(--faint)}
+.search input{width:100%;padding:7px 12px 7px 32px;border-radius:8px;border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.7);outline:none;font-size:12.5px;transition:all .2s}
+.search input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,113,227,.18);background:#fff}
+.login-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;
+  background:var(--blue);color:#fff;transition:all .2s var(--ease);white-space:nowrap;box-shadow:0 2px 8px rgba(0,113,227,.25)}
+.login-btn:hover{background:#0077ed;transform:translateY(-1px)}
+.login-btn.on{background:rgba(0,0,0,.06);color:var(--text);box-shadow:none}
+.icon-btn{width:32px;height:32px;border-radius:8px;border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.7);display:grid;place-items:center;transition:all .2s;flex-shrink:0}
+.icon-btn:hover{background:#fff;box-shadow:var(--shadow-sm)}
+.icon-btn svg{width:15px;height:15px;fill:#3a3a3c}
+
+/* Layout */
+main{padding:0 clamp(16px,3.5vw,44px) 50px}
+.hero{position:relative;margin:22px 0 24px;border-radius:20px;overflow:hidden;min-height:clamp(320px,38vw,470px);background:#1c1c1e;box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.8}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,10,20,.9) 0%,rgba(8,10,20,.62) 42%,rgba(8,10,20,.05) 80%),linear-gradient(0deg,rgba(8,10,20,.85),transparent 46%)}
+.hero-body{position:relative;z-index:2;padding:clamp(22px,4vw,52px);max-width:660px;display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(320px,38vw,470px);color:#fff}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.16em;color:#9ecbff;font-weight:700;margin-bottom:10px;text-transform:uppercase}
+.kicker::before{content:"";width:20px;height:2px;background:#9ecbff;border-radius:2px}
+.hero h2{font-size:clamp(25px,3.9vw,46px);font-weight:800;line-height:1.12;margin-bottom:9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero p{color:#d6d9e0;font-size:13.5px;line-height:1.6;margin-bottom:18px}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+.tag{font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.26);color:#fff}
+.tag.gold{background:rgba(255,196,84,.24);border-color:rgba(255,196,84,.6);color:#ffe0a3}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.btn-primary{display:inline-flex;align-items:center;gap:7px;padding:10px 22px;border-radius:9px;font-weight:700;font-size:13.5px;background:var(--blue);color:#fff;transition:all .2s var(--ease);box-shadow:0 4px 14px rgba(0,113,227,.35)}
+.btn-primary:hover{background:#0077ed;transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,113,227,.45)}
+.btn-primary svg{width:15px;height:15px;fill:#fff}
+.btn-ghost{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:9px;font-weight:600;font-size:13.5px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;backdrop-filter:blur(10px);transition:all .2s}
+.btn-ghost:hover{background:rgba(255,255,255,.26)}
+.btn-ghost svg{width:15px;height:15px;fill:currentColor}
+
+/* Chips (channels) */
+.shelf-head{display:flex;align-items:center;gap:12px;margin:4px 0 10px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:#3a3a3c;background:#fff;border:1px solid rgba(0,0,0,.09);box-shadow:0 1px 2px rgba(0,0,0,.04);transition:all .2s var(--ease)}
+.chip:hover{border-color:rgba(0,113,227,.4);color:var(--blue)}
+.chip.active{background:var(--blue);color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(0,113,227,.32)}
+.chip .lk{font-size:10px;opacity:.72;margin-left:2px}
+.hint{margin-left:auto;font-size:12px;color:var(--faint)}
+
+/* Shelf (white cards) */
+.shelf{display:flex;gap:16px;overflow-x:auto;padding:6px 4px 20px;scroll-snap-type:x proximity}
+.vcard{flex:0 0 272px;scroll-snap-align:start;background:#fff;border-radius:14px;padding-bottom:8px;box-shadow:var(--shadow-sm);border:1px solid rgba(0,0,0,.05);transition:transform .3s var(--ease),box-shadow .3s var(--ease);cursor:pointer}
+.vcard:hover{transform:translateY(-4px) scale(1.02);box-shadow:var(--shadow-md);z-index:2}
+.vthumb{position:relative;aspect-ratio:16/9;border-radius:13px 13px 0 0;overflow:hidden;background:#e8e8ed}
+.vthumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--ease)}
+.vcard:hover .vthumb img{transform:scale(1.04)}
+.vbadge{position:absolute;right:8px;bottom:8px;z-index:2;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;background:rgba(0,0,0,.72);color:#fff}
+.vviews{position:absolute;left:8px;bottom:8px;z-index:2;font-size:10.5px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.vtopic{position:absolute;left:8px;top:8px;z-index:2;font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(255,255,255,.92);color:#1d1d1f;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.vmeta{padding:10px 12px 2px}
+.vmeta h4{font-size:13.5px;font-weight:600;line-height:1.35;color:#1d1d1f;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vmeta p{font-size:11.5px;color:var(--sub);margin-top:3px}
+
+/* Play overlays */
+.play-over{position:absolute;inset:0;z-index:3;display:grid;place-items:center;opacity:0;transition:opacity .2s}
+.vcard:hover .play-over,.card:hover .play-over{opacity:1}
+.play-circle{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.94);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.play-circle svg{width:17px;height:17px;fill:#1d1d1f;margin-left:2px}
+
+/* Follow / watchlist block */
+.follow-block{margin-top:4px;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow-sm)}
+.follow-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.follow-head h3{font-size:15px;font-weight:700}
+.follow-head .sub{font-size:11.5px;color:var(--faint)}
+.follow-head .mini-btn{margin-left:auto}
+.follow-list{display:flex;gap:10px;overflow-x:auto;padding:2px 1px 4px}
+.fcard{position:relative;display:flex;align-items:center;gap:8px;flex:0 0 auto;max-width:260px;padding:7px 11px;border-radius:10px;background:#f5f5f7;border:1px solid rgba(0,0,0,.05);text-decoration:none;color:#1d1d1f;font-size:12.5px;font-weight:600;transition:all .2s var(--ease)}
+.fcard:hover{background:#eef4ff;border-color:rgba(0,113,227,.35);transform:translateY(-1px)}
+.fav{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0}
+.fname{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbadge{font-size:9.5px;font-weight:800;padding:2px 5px;border-radius:4px;flex-shrink:0}
+.fbadge.bili{background:#fb7299;color:#fff}.fbadge.dy{background:#161823;color:#fff}.fbadge.hg{background:#ff6a3d;color:#fff}.fbadge.other{background:#8e8e93;color:#fff}
+.fnote{font-size:10.5px;color:var(--faint);max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fdel{width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.08);color:#515154;font-size:12px;line-height:1;display:grid;place-items:center;flex-shrink:0}
+.fdel:hover{background:#ff453a;color:#fff}
+.follow-empty{font-size:12px;color:var(--faint);padding:6px 2px}
+.follow-shelf{padding:2px 1px 10px}
+.follow-shelf .vcard{flex:0 0 252px}
+.follow-block .vthumb video.hv{border-radius:0}
+
+/* Ext links */
+.ext-row{margin-top:14px}
+.ext-title{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.ext-title h3{font-size:15px;font-weight:700}
+.ext-title span{font-size:11.5px;color:var(--faint)}
+.ext-cards{display:flex;gap:12px;flex-wrap:wrap}
+.ext-card{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:#fff;border:1px solid rgba(0,0,0,.07);text-decoration:none;color:#1d1d1f;box-shadow:var(--shadow-sm);transition:all .25s var(--ease)}
+.ext-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.ext-badge{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff}
+.ext-badge.dy{background:linear-gradient(135deg,#25f4ee,#fe2c55)}
+.ext-badge.hg{background:linear-gradient(135deg,#ff8a4c,#e63b3b)}
+.ext-card b{display:block;font-size:13px;font-weight:600}
+.ext-card small{color:var(--sub);font-size:10.5px}
+
+/* Toolbar & filters */
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.toolbar h3{font-size:18px;font-weight:700;margin-right:4px}
+.pill{padding:6px 13px;border-radius:7px;font-size:12px;font-weight:600;color:#3a3a3c;background:rgba(0,0,0,.055);transition:all .2s var(--ease)}
+.pill:hover{background:rgba(0,0,0,.1)}
+.pill.active{background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(0,113,227,.3)}
+.app-note{margin:0 0 12px;font-size:12px;color:var(--sub);line-height:1.7}
+
+/* Grid & cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:16px}
+.card{position:relative;border-radius:14px;overflow:hidden;background:#fff;border:1px solid rgba(0,0,0,.05);box-shadow:var(--shadow-sm);transition:transform .3s var(--ease),box-shadow .3s var(--ease);cursor:pointer;display:block;text-decoration:none;color:inherit}
+.card:hover{transform:translateY(-4px) scale(1.015);box-shadow:var(--shadow-md);z-index:2}
+.thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:#ececf0}
+.cover{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--ease)}
+.card:hover .cover{transform:scale(1.04)}
+.badge{position:absolute;top:9px;left:9px;z-index:2;font-size:10px;font-weight:800;letter-spacing:.04em;padding:3px 7px;border-radius:6px;background:rgba(29,29,31,.78);border:1px solid rgba(255,255,255,.2);color:#fff;backdrop-filter:blur(6px)}
+.badge.q4k{background:linear-gradient(135deg,#f0b455,#c06a22);color:#171008;border-color:transparent}
+.badge.online{background:linear-gradient(135deg,#5cb4ff,#2e78c8);color:#06121f;border-color:transparent}
+.meta{padding:11px 12px 12px;position:relative;z-index:2}
+.meta h4{font-size:13.5px;font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta p{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .spec{display:flex;gap:6px;margin-top:8px;font-size:10px;color:#515154;flex-wrap:wrap}
+.meta .spec span{padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.05)}
+.app-thumb{display:grid;place-items:center;position:relative;overflow:hidden;background:#ddd}
+.app-logo{font-size:32px;font-weight:800;letter-spacing:.01em;color:#fff;text-shadow:0 4px 16px rgba(0,0,0,.35);position:relative;z-index:1}
+.app-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.app-thumb.has-poster .app-logo{display:none}
+.app-thumb.has-poster::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.55),transparent 55%);z-index:1;pointer-events:none}
+.app-thumb .badge{z-index:2}
+.remind-bar{position:sticky;top:56px;z-index:39;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px clamp(16px,3.5vw,44px);background:linear-gradient(90deg,#fff3d6,#ffe9c2);border-bottom:1px solid rgba(180,120,20,.25);font-size:12.5px;color:#5a3b00}
+.remind-bar .rb-item{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.72);border:1px solid rgba(180,120,20,.2)}
+.remind-bar a{color:#0a58c2;font-weight:700;text-decoration:none}
+.remind-bar button{padding:3px 9px;border-radius:6px;border:1px solid rgba(0,0,0,.12);background:#fff;font-weight:600;font-size:11.5px}
+
+/* Empty */
+.empty{text-align:center;padding:56px 20px;border:1px dashed rgba(0,0,0,.15);border-radius:16px;background:rgba(255,255,255,.6)}
+.empty h3{font-size:16px;margin-bottom:8px}
+.empty p{color:var(--sub);font-size:12.5px;line-height:1.9}
+.empty code{background:rgba(0,0,0,.06);padding:2px 6px;border-radius:5px;font-size:11.5px}
+
+/* Nav groups */
+.nav-section{margin-top:24px}
+.nav-section:first-child{margin-top:0}
+.nav-section h3{font-size:14.5px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.nav-section h3::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--blue)}
+.nav-section h3 small{font-size:11px;color:var(--faint);font-weight:500;margin-left:4px}
+
+/* Footer */
+footer{margin-top:34px;padding-top:18px;border-top:1px solid rgba(0,0,0,.08);display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--faint)}
+footer b{color:var(--sub);font-weight:600}
+.lan-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:8px;background:rgba(0,113,227,.08);border:1px solid rgba(0,113,227,.2);color:#0a68c9}
+.lan-pill svg{width:12px;height:12px;fill:#0a68c9}
+
+/* Modals */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(20,22,30,.45);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:clamp(10px,3vw,36px)}
+.modal.open{display:flex}
+.player-box{width:min(1160px,100%);background:#fff;border-radius:16px;overflow:hidden;box-shadow:var(--shadow-lg)}
+.player-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid rgba(0,0,0,.06)}
+.player-head h4{font-size:14px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-btn{padding:6px 12px;border-radius:7px;border:1px solid rgba(0,0,0,.12);background:#fff;color:#1d1d1f;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;transition:all .18s}
+.mini-btn:hover{background:#f2f2f4}
+.player-head .close{width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.07);font-size:17px;line-height:1;flex-shrink:0}
+.player-head .close:hover{background:#ff453a;color:#fff}
+.player-stage{position:relative;background:#000;width:100%;aspect-ratio:16/9;max-height:72vh}
+.player-stage video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.player-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000}
+.player-foot{padding:10px 16px;font-size:12px;color:var(--sub);background:#fafafa}
+
+/* Login dialog */
+.login-box{width:min(380px,100%);background:#fff;border-radius:18px;padding:22px 24px 18px;box-shadow:var(--shadow-lg);text-align:center;position:relative}
+.login-box h3{font-size:17px;font-weight:700;margin-bottom:4px}
+.login-sub{font-size:12px;color:var(--sub);margin-bottom:14px;line-height:1.6}
+.qr-wrap{width:210px;height:210px;margin:0 auto 12px;border-radius:12px;border:1px solid rgba(0,0,0,.08);display:grid;place-items:center;background:#fff;position:relative;overflow:hidden}
+.qr-wrap img{width:196px;height:196px;display:block;transition:opacity .2s}
+.qr-expired{position:absolute;inset:0;background:rgba(255,255,255,.95);display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:12.5px;color:#1d1d1f;font-weight:600}
+.qr-status{font-size:12.5px;color:var(--blue);font-weight:600;min-height:18px;margin-bottom:10px}
+.login-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.privacy{font-size:10.5px;color:var(--faint)}
+.login-close{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.06);font-size:16px;line-height:1}
+.login-close:hover{background:#ff453a;color:#fff}
+
+/* Add-follow dialog */
+.dialog{width:min(360px,100%);background:#fff;border-radius:16px;padding:18px 20px 16px;box-shadow:var(--shadow-lg)}
+.dialog h3{font-size:15px;font-weight:700;margin-bottom:12px}
+.dialog label{display:block;font-size:11.5px;color:var(--sub);font-weight:600;margin-bottom:9px}
+.dialog input,.dialog select{display:block;width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.14);font-size:13px;background:#fff;outline:none;color:#1d1d1f}
+.dialog input:focus,.dialog select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,113,227,.16)}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);z-index:80;padding:9px 18px;border-radius:10px;background:rgba(29,29,31,.92);color:#fff;box-shadow:var(--shadow-md);font-size:12.5px;opacity:0;transition:.28s var(--ease);pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+a.brand{text-decoration:none;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* TV 大屏适配 */
+@media(min-width:1500px){
+  .hero h2{font-size:54px}.hero p{font-size:17px}
+  .vcard{flex:0 0 330px}.vmeta h4{font-size:16px}.vmeta p{font-size:13px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  .tab{font-size:14px;padding:8px 20px}.chip{font-size:14px;padding:9px 18px}
+  .toolbar h3{font-size:24px}.meta h4{font-size:16px}
+}
+@media(max-width:860px){
+  header{gap:9px;padding:9px 12px;flex-wrap:wrap}.traffic{display:none}.brand small{display:none}.brand h1{font-size:14px}
+  .tabs{order:3;width:100%;justify-content:space-between}.tab{flex:1;text-align:center;padding:6px 4px;font-size:12px}
+  .search{max-width:none}.hero{margin:14px 0 18px;min-height:290px}.hero-body{min-height:290px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:12px}
+  .vcard{flex:0 0 210px}.toolbar h3{font-size:16px}.hint{display:none}
+  .actions .btn-primary,.actions .btn-ghost{flex:1;justify-content:center}
+}
+/* 手机小屏：隐藏搜索框，避免把登录钮与 tabs 挤出屏幕 */
+@media(max-width:560px){
+  .mob-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:10px 12px 0;padding:4px;border-radius:10px;background:rgba(0,0,0,.055);width:auto;max-width:calc(100vw - 24px);flex:none;box-sizing:border-box}
+  .mob-tabs .tab{padding:7px 0;font-size:12px;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hero p{overflow-wrap:anywhere;word-break:break-word}
+  .search{display:none}
+  .login-btn{padding:6px 9px;font-size:11.5px}
+  .icon-btn{width:30px;height:30px}
+  .shelf-head{flex-direction:column;align-items:flex-start;gap:8px}
+  .chips{flex-wrap:wrap;row-gap:6px}
+  .hero-body{padding:20px 16px}
+  .hero h2{font-size:23px}
+  .hero p{font-size:12.5px}
+  .actions{gap:8px}
+  .btn-primary{padding:10px 14px;font-size:12.5px}
+  .btn-ghost{padding:10px 12px;font-size:12.5px}
+  .follow-head .sub{display:none}
+  .follow-head h3{font-size:14px}
+  .vcard{flex:0 0 200px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="traffic">
+    <button class="tl close" id="winClose" title="关闭" aria-label="关闭"></button>
+    <button class="tl min" id="winMin" title="最小化" aria-label="最小化"></button>
+    <button class="tl max" id="winMax" title="最大化 / 还原" aria-label="最大化或还原"></button>
+  </div>
+  <a class="brand" href="welcome.html" title="返回欢迎页">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+    <div><h1>悦己影库</h1><small>YUJI TV</small></div>
+  </a>
+  <nav class="tabs" id="viewtabs">
+    <button class="tab active" data-view="feed">刷视频</button>
+    <button class="tab" data-view="local">本地片库</button>
+    <button class="tab" data-view="online">在线片源</button>
+    <button class="tab" data-view="apps">片源导航</button>
+  </nav>
+  <div class="search"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+    <input id="q" type="search" placeholder="搜索标题 / UP 主…" autocomplete="off"></div>
+  <button class="login-btn" id="biliLoginBtn">登录 B 站</button>
+  <button class="icon-btn" id="refresh" title="刷新"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+</header>
+<div class="remind-bar" id="remindBar" style="display:none"></div>
+<main>
+  <!-- 刷视频 -->
+  <section id="feedView">
+    <div class="hero" id="feedHero">
+      <img class="hero-bg" id="fHeroBg" alt="">
+      <div class="hero-body">
+        <span class="kicker" id="fHeroKicker">BILIBILI</span>
+        <h2 id="fHeroTitle">正在加载推荐流…</h2>
+        <p id="fHeroDesc">正在获取公开视频</p>
+        <div class="actions">
+          <button class="btn-primary" id="fHeroPlay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>立即播放</button>
+          <button class="btn-ghost" id="fHeroNext">换一个</button>
+        </div>
+      </div>
+    </div>
+    <div class="shelf-head">
+      <div class="chips" id="feedChips">
+        <button class="chip active" data-src="mix">破茧混合</button>
+        <button class="chip" data-src="personal">为你推荐<span class="lk">需登录</span></button>
+        <button class="chip" data-src="popular">热门</button>
+        <button class="chip" data-src="ranking">排行榜</button>
+        <button class="chip" data-src="precious">入站必刷</button>
+      </div>
+      <div class="hint" id="feedHint"></div>
+    </div>
+    <div class="shelf" id="feedShelf"></div>
+
+    <div class="follow-block">
+      <div class="follow-head">
+        <h3>我的关注 · 最新视频</h3>
+        <span class="sub">B站关注自动同步，鼠标悬停海报即可静音预览片段；抖音 / 红果 预约点右侧手动添加</span>
+        <button class="mini-btn" id="addFollowBtn">＋ 添加预约</button>
+      </div>
+      <div class="shelf follow-shelf" id="followVideos"></div>
+      <div class="follow-list" id="followList"><div class="follow-empty">加载中…</div></div>
+    </div>
+
+    <div class="ext-row">
+      <div class="ext-title"><h3>更多平台</h3><span>抖音、红果没有公开推荐流接口，点此直达官方入口（新窗口）</span></div>
+      <div class="ext-cards">
+        <a class="ext-card" href="https://www.douyin.com/" target="_blank" rel="noopener"><span class="ext-badge dy">抖音</span><div><b>抖音网页版</b><small>官方入口 · 扫码登录后可刷</small></div></a>
+        <a class="ext-card" href="https://www.hongguoduanju.com/" target="_blank" rel="noopener"><span class="ext-badge hg">红果</span><div><b>红果短剧官网</b><small>官方入口 · 下载 App 刷短剧</small></div></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 本地片库 -->
+  <div id="localView" style="display:none">
+    <section class="hero" id="hero">
+      <img class="hero-bg" id="heroBg" alt="">
+      <div class="hero-body">
+        <span class="kicker" id="heroKicker">本地片库</span>
+        <h2 id="heroTitle">悦己影库</h2>
+        <p id="heroDesc">正在扫描本地 4K 片源…</p>
+        <div class="tags" id="heroTags"></div>
+        <div class="actions">
+          <button class="btn-primary" id="heroPlay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>立即播放</button>
+          <button class="btn-ghost" id="heroVlc"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>用 VLC 打开</button>
+        </div>
+      </div>
+    </section>
+    <div class="toolbar">
+      <h3>片源墙</h3>
+      <div id="filters" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <div class="hint" id="updated"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" style="display:none">
+      <h3>还没有匹配的片源</h3>
+      <p>把视频文件（MP4 / MKV / MOV / TS）放进 <code>media/4KDemo</code> 等媒体目录，或在 <code>dirs.txt</code> 里每行写一个目录<br>点击右上角刷新，海报墙会自动生成封面与 4K 参数。</p>
+    </div>
+  </div>
+
+  <!-- 在线片源 -->
+  <div id="onlineView" style="display:none">
+    <div class="toolbar" style="margin-top:22px">
+      <h3>在线片源 · 开源电影</h3>
+      <div class="hint">点击即播 · 无需下载</div>
+    </div>
+    <p class="app-note">Blender 基金会开源电影（CC BY 授权）与 Pexels 免费授权 4K 实拍短片，经 Wikimedia Commons 官方转码分发，由本机服务代理播放。含 <b>4K UHD 2160P</b>（VP9 / H.264）与 1080P 经典片源，Chrome / Edge 以及平板、电视浏览器均可直接播放。</p>
+    <div class="grid" id="onlineGrid"></div>
+  </div>
+
+  <!-- 片源导航 -->
+  <div id="appsView" style="display:none">
+    <div class="toolbar" style="margin-top:22px">
+      <h3>片源导航</h3>
+      <div class="hint">官方 / 合法授权入口 · 新窗口打开</div>
+    </div>
+    <p class="app-note">汇总国内正版平台、公共文化平台与合法免费片源，按免费程度标注：<b>免费</b> 无会员门槛，<b>免费专区</b> 平台内设免费栏目（新剧多需会员），<b>外网</b> 需可访问境外网络，<b>素材</b> 可商用影视素材。不含任何盗版聚合站。</p>
+    <div id="appsGrid"></div>
+  </div>
+
+  <footer>
+    <span class="lan-pill"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>电视 / 平板：同 Wi-Fi 打开 <b id="lanAddr"></b></span>
+    <span>片源目录：<b id="dirList"></b></span>
+  </footer>
+</main>
+
+<!-- 播放弹窗 -->
+<div class="modal" id="modal">
+  <div class="player-box">
+    <div class="player-head">
+      <h4 id="pTitle">播放</h4>
+      <a class="mini-btn" id="pBiliOpen" target="_blank" rel="noopener" style="display:none">在 B 站打开</a>
+      <button class="mini-btn" id="pVlc">用 VLC 打开</button>
+      <button class="mini-btn" id="pNext" style="display:none">下一个 →</button>
+      <button class="close" id="pClose" title="关闭">×</button>
+    </div>
+    <div class="player-stage">
+      <video id="player" controls autoplay playsinline></video>
+      <iframe id="biliFrame" style="display:none" allowfullscreen allow="autoplay; fullscreen; picture-in-picture" scrolling="no" frameborder="0"></iframe>
+    </div>
+    <div class="player-foot"><span id="pSpec"></span></div>
+  </div>
+</div>
+
+<!-- B站扫码登录 -->
+<div class="modal" id="loginModal">
+  <div class="login-box">
+    <button class="login-close" id="lmClose" title="关闭">×</button>
+    <h3>登录 B 站</h3>
+    <p class="login-sub">用「哔哩哔哩」App 扫码登录<br>登录后解锁「为你推荐」并自动同步关注列表</p>
+    <div class="qr-wrap">
+      <img id="qrImg" alt="登录二维码">
+      <div class="qr-expired" id="qrExpired">二维码已过期<br><button class="mini-btn" id="qrRefresh2">重新生成</button></div>
+    </div>
+    <p class="qr-status" id="qrStatus">正在生成二维码…</p>
+    <div class="login-actions">
+      <button class="mini-btn" id="qrRefresh">刷新二维码</button>
+      <span class="privacy">登录态仅存本机 secrets 目录</span>
+    </div>
+  </div>
+</div>
+
+<!-- 添加关注/预约 -->
+<div class="modal" id="followModal">
+  <div class="dialog">
+    <h3>添加到关注 · 预约</h3>
+    <label>平台
+      <select id="fmPlatform"><option>抖音</option><option>红果短剧</option><option>B站</option><option>其他</option></select>
+    </label>
+    <label>名称<input id="fmName" placeholder="例如：XX博主 / XX剧（每日12点更新）"></label>
+    <label>链接（可选）<input id="fmUrl" placeholder="https://..."></label>
+    <label>备注（可选）<input id="fmNote" placeholder="预约时间 / 更新频率等"></label>
+    <label>提醒时间（可选，到点弹桌面通知 + 页面提醒）<input id="fmDue" type="datetime-local"></label>
+    <div class="dlg-actions">
+      <button class="mini-btn" id="fmCancel">取消</button>
+      <button class="btn-primary" id="fmSave" style="padding:7px 16px;font-size:12.5px;box-shadow:none;border-radius:7px">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let LIB={items:[],dirs:[],lan:'127.0.0.1',vlcAvailable:true}, filter='all', heroItem=null;
+let ONLINE={items:[]}, view='feed', onlineLoaded=false;
+let FEED={items:[]}, feedSrc='mix', feedLoaded=false, heroFeedIdx=0, currentBili=null, currentBiliList=[];
+let BILI={loggedIn:false,uname:'',mid:0,face:''};
+let FOLLOWING=[], WATCH=[], qrKey=null, qrTimer=null;
+let FOLLOW_VIDEOS=[], hvVideo=null, hvTimer=null;
+const BILI_FEED_NAMES={mix:'破茧混合',personal:'为你推荐',popular:'B站热门',ranking:'B站排行榜',precious:'入站必刷'};
+const G={
+  red:'linear-gradient(135deg,#e04545,#7a1b1b)', orange:'linear-gradient(135deg,#f08a2c,#8a430c)',
+  blue:'linear-gradient(135deg,#2f8dff,#123f85)', cyan:'linear-gradient(135deg,#19b6d8,#0a5870)',
+  green:'linear-gradient(135deg,#25b865,#0d5c33)', purple:'linear-gradient(135deg,#8e6cf5,#3f2a8f)',
+  pink:'linear-gradient(135deg,#fb7299,#8e3159)', dark:'linear-gradient(135deg,#3a4256,#1a1f2c)',
+  teal:'linear-gradient(135deg,#12b5a4,#07585a)', gold:'linear-gradient(135deg,#d9a441,#7a5310)'
+};
+const NAV=[
+  {group:'央媒 · 公共文化', sub:'免费为主，无会员门槛', items:[
+    {name:'央视频', sample:'央视春晚 · 新闻联播 · 4K 纪录片', short:'央视频', url:'https://www.yangshipin.cn/', note:'央视/卫视直播 · 纪录片 · 部分 4K', tag:'免费', color:G.red},
+    {name:'央视网', sample:'新闻联播 · 焦点访谈 · 纪录片', short:'CCTV', url:'https://www.cctv.com/', note:'央视节目官网 · 直播与回看', tag:'免费', color:G.red},
+    {name:'1905 电影网', sample:'经典老电影 · 佳片有约', short:'1905', url:'https://www.1905.com/', note:'CCTV6 官方 · 万部修复老片免费', tag:'免费', color:G.orange},
+    {name:'咪咕视频', sample:'TVB 港剧 · 体育赛事', short:'咪咕', url:'https://www.miguvideo.com/', note:'TVB 港剧 · 老片免费专区', tag:'免费专区', color:G.blue},
+    {name:'学习强国', sample:'正版影视 · 纪录片 · 公开课', short:'学习', url:'https://www.xuexi.cn/', note:'正版影视库 · 零广告', tag:'免费', color:G.red},
+    {name:'国家公共文化云', sample:'文化馆公开课 · 群众文艺', short:'文化云', url:'https://www.culturedc.cn/', note:'文化馆 · 公开课 · 群众文艺', tag:'免费', color:G.blue}
+  ]},
+  {group:'主流长视频', sub:'平台内免费专区，热门新剧多需会员', items:[
+    {name:'哔哩哔哩', sample:'纪录片 · 番剧 · 知识区', short:'B站', url:'https://www.bilibili.com/', note:'正版老剧 · 纪录片 · 番剧', tag:'免费专区', color:G.pink},
+    {name:'腾讯视频', sample:'热播剧 · 电影 · 短剧', short:'腾讯', url:'https://v.qq.com/', note:'免费频道 · 短剧剧场 · 老剧', tag:'免费专区', color:G.blue},
+    {name:'爱奇艺', sample:'迷雾剧场 · 电影 · 动漫', short:'iQIYI', url:'https://www.iqiyi.com/', note:'免费精选 · 限时免费', tag:'免费专区', color:G.green},
+    {name:'优酷', sample:'港剧 · 电影 · 综艺', short:'优酷', url:'https://www.youku.com/', note:'港剧老剧免费率高', tag:'免费专区', color:G.cyan},
+    {name:'芒果TV', sample:'乘风破浪 · 大侦探 · 综艺', short:'芒果', url:'https://www.mgtv.com/', note:'综艺 · 青春剧 · 限免', tag:'免费专区', color:G.orange},
+    {name:'搜狐视频', sample:'美剧 · 老剧免费看', short:'搜狐', url:'https://tv.sohu.com/', note:'美剧 · 老剧免费较多', tag:'免费专区', color:G.red},
+    {name:'风行视频', sample:'免费电影 · 剧集', short:'风行', url:'https://www.funshion.com/', note:'免费电影 · 剧集', tag:'免费专区', color:G.blue},
+    {name:'PP视频', sample:'免费老片 · 剧集', short:'PP', url:'https://www.pptv.com/', note:'免费剧集 · 老片', tag:'免费专区', color:G.blue},
+    {name:'乐视视频', sample:'经典剧集 · 电影', short:'乐视', url:'https://www.le.com/', note:'经典剧 · 老片', tag:'免费专区', color:G.red},
+    {name:'AcFun', sample:'动漫 · 弹幕 · 影视', short:'A站', url:'https://www.acfun.cn/', note:'影视 · 番剧 · 弹幕', tag:'免费专区', color:G.red},
+    {name:'西瓜视频', sample:'经典影视 · 短剧', short:'西瓜', url:'https://www.ixigua.com/', note:'经典影视 · 短剧免费区', tag:'免费专区', color:G.red},
+    {name:'抖音', sample:'短剧 · 影视切片 · 直播', short:'抖音', url:'https://www.douyin.com/', note:'短剧 · 影视切片', tag:'免费', color:G.dark},
+    {name:'快手', sample:'短剧 · 直播 · 生活', short:'快手', url:'https://www.kuaishou.com/', note:'短剧 · 影视切片', tag:'免费', color:G.orange}
+  ]},
+  {group:'学习 · 知识', sub:'官方学习平台，完全免费', items:[
+    {name:'国家中小学智慧教育平台', sample:'中小学课程 · 科普', short:'智慧教育', url:'https://basic.smartedu.cn/', note:'中小学课程 · 科普', tag:'免费', color:G.blue},
+    {name:'中国大学MOOC', sample:'高校公开课 · 考研', short:'MOOC', url:'https://www.icourse163.org/', note:'高校公开课', tag:'免费', color:G.green},
+    {name:'学堂在线', sample:'高校公开课', short:'学堂', url:'https://www.xuetangx.com/', note:'高校公开课', tag:'免费', color:G.purple}
+  ]},
+  {group:'海外合法免费', sub:'需可访问境外网络（本机实测多数超时）', items:[
+    {name:'Wikimedia Commons', sample:'公有领域老电影 · CC 影视', short:'维基', url:'https://commons.wikimedia.org/', note:'公有领域 / CC 影视库（在线片源同源）', tag:'外网', color:G.blue},
+    {name:'Blender 开源电影', sample:'Big Buck Bunny · Sintel', short:'Blender', url:'https://studio.blender.org/films/', note:'CC BY 开源电影全集', tag:'外网', color:G.orange},
+    {name:'NASA', sample:'太空探索 · 航天影像', short:'NASA', url:'https://www.nasa.gov/', note:'公有领域航天影像', tag:'外网', color:G.blue},
+    {name:'NFB 加拿大国家电影局', sample:'加拿大短片 · 纪录片', short:'NFB', url:'https://www.nfb.ca/', note:'免费短片与纪录片', tag:'外网', color:G.red},
+    {name:'Plex 免费影视', sample:'免费电影 · 直播频道', short:'Plex', url:'https://watch.plex.tv/', note:'广告支持免费电影 · 直播', tag:'外网', color:G.gold},
+    {name:'Pluto TV', sample:'免费频道 · 直播', short:'Pluto', url:'https://pluto.tv/', note:'免费频道 · 点播', tag:'外网', color:G.dark},
+    {name:'The Roku Channel', sample:'免费影视 · 原创', short:'Roku', url:'https://therokuchannel.roku.com/', note:'免费影视 · 原创', tag:'外网', color:G.purple},
+    {name:'Kanopy', sample:'艺术电影 · 独立电影', short:'Kanopy', url:'https://www.kanopy.com/', note:'艺术 / 独立电影（需图书馆卡）', tag:'外网', color:G.red},
+    {name:'Hoopla', sample:'影视 · 有声书 · 漫画', short:'Hoopla', url:'https://www.hoopladigital.com/', note:'影视 / 有声书（需图书馆卡）', tag:'外网', color:G.teal},
+    {name:'Internet Archive', sample:'公共领域电影档案', short:'Archive', url:'https://archive.org/', note:'公共领域电影（本机超时）', tag:'外网', color:G.dark},
+    {name:'Tubi', sample:'广告免费大片库', short:'Tubi', url:'https://tubitv.com/', note:'最大广告免费片库（本机超时）', tag:'外网', color:G.orange},
+    {name:'YouTube', sample:'Free with ads 电影', short:'YT', url:'https://www.youtube.com/', note:'Free with ads 官方免费电影（本机超时）', tag:'外网', color:G.red}
+  ]},
+  {group:'CC 免费素材', sub:'做视频可商用，非影视剧', items:[
+    {name:'Pexels 视频', sample:'免费 4K 实拍素材', short:'Pexels', url:'https://www.pexels.com/videos/', note:'免费授权 4K 实拍素材', tag:'素材', color:G.teal},
+    {name:'Pixabay 视频', sample:'CC0 视频素材', short:'Pixabay', url:'https://pixabay.com/videos/', note:'CC0 视频素材', tag:'素材', color:G.green},
+    {name:'Mixkit', sample:'免费片头 · 模板', short:'Mixkit', url:'https://mixkit.co/free-stock-video/', note:'免费片段 · 模板', tag:'素材', color:G.purple},
+    {name:'Coverr', sample:'免费背景视频', short:'Coverr', url:'https://coverr.co/', note:'免费背景视频', tag:'素材', color:G.gold}
+  ]},
+  {group:'避坑自检 · 举报', sub:'判断站点是否可信 · 发现盗版/恶意站可举报', items:[
+    {name:'工信部 ICP 备案查询', sample:'查备案 · 验真伪', short:'备案', url:'https://beian.miit.gov.cn/', note:'查网站主办单位与备案号，对不上即可疑', tag:'自检', color:G.blue},
+    {name:'腾讯网址安全检测', sample:'查链接 · 防诈骗', short:'安全检测', url:'https://urlsec.qq.com/', note:'查链接是否被标记为欺诈/恶意', tag:'自检', color:G.cyan},
+    {name:'VirusTotal', sample:'多引擎病毒扫描', short:'VT', url:'https://www.virustotal.com/', note:'多引擎网址与文件安全扫描', tag:'自检', color:G.purple},
+    {name:'12377 违法不良信息举报', sample:'违法不良信息举报', short:'12377', url:'https://www.12377.cn/', note:'中央网信办举报中心', tag:'举报', color:G.red},
+    {name:'国家版权局', sample:'侵权盗版举报 · 剑网行动', short:'版权局', url:'https://www.ncac.gov.cn/', note:'侵权盗版举报 · 剑网行动', tag:'举报', color:G.red},
+    {name:'12321 举报中心', sample:'不良应用举报', short:'12321', url:'https://www.12321.cn/', note:'垃圾信息 · 不良应用举报', tag:'举报', color:G.orange},
+    {name:'国家反诈中心', sample:'可疑 App 查验', short:'反诈', url:'https://www.gjfzzx.cn/', note:'诈骗预警 · 可疑 App 查验', tag:'举报', color:G.blue},
+    {name:'AdGuard Home', sample:'家庭网络过滤 · 自建黑名单', short:'AGH', url:'https://adguard.com/zh_cn/adguard-home/overview.html', note:'家庭网络级域名过滤（自建黑名单）', tag:'工具', color:G.green}
+  ]}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const size=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':(n/1024).toFixed(0)+' KB';
+const dur=s=>{if(!s)return '--:--';const m=Math.floor(s/60),x=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
+
+/* ---------- 本地片库 ---------- */
+function render(){
+  const items=LIB.items||[];
+  $('updated').textContent='最近扫描 '+LIB.updated;
+  $('lanAddr').textContent='http://'+LIB.lan+':8099';
+  $('dirList').textContent=(LIB.dirs||[]).join(' / ');
+  const groups=[...new Set(items.map(i=>i.group))];
+  $('filters').innerHTML=['all','4K',...groups].map(g=>{
+    const label=g==='all'?'全部':g==='4K'?'4K 超清':g;
+    return `<button class="pill ${filter===g?'active':''}" data-g="${esc(g)}">${esc(label)}</button>`;
+  }).join('');
+  $('filters').querySelectorAll('.pill').forEach(b=>b.onclick=()=>{filter=b.dataset.g;render()});
+  const q=($('q').value||'').trim().toLowerCase();
+  const list=items.filter(i=>{
+    if(filter==='4K'&&i.quality!=='4K')return false;
+    if(filter!=='all'&&filter!=='4K'&&i.group!==filter)return false;
+    if(q&&!(i.title+i.filename+i.group+i.codec).toLowerCase().includes(q))return false;
+    return true;
+  });
+  if(!heroItem||!list.some(i=>i.id===heroItem.id))heroItem=list[0]||null;
+  renderHero();
+  $('grid').innerHTML=list.map(i=>`
+    <div class="card" data-id="${esc(i.id)}">
+      <div class="thumb">
+        ${i.cover?`<img class="cover" src="${esc(i.cover)}" alt="${esc(i.title)}" loading="lazy">`:''}
+        <span class="badge ${i.quality==='4K'?'q4k':''}">${i.quality==='4K'?'4K UHD':i.quality}</span>
+        <div class="play-over"><div class="play-circle"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div></div>
+      </div>
+      <div class="meta">
+        <h4>${esc(i.title)}</h4>
+        <p>${esc(i.subtitle||i.filename)}</p>
+        <div class="spec"><span>${i.width&&i.height?i.width+'×'+i.height:'视频'}</span><span>${esc(i.codec||i.ext)}</span><span>${dur(i.duration)}</span><span>${size(i.size)}</span></div>
+      </div>
+    </div>`).join('');
+  $('empty').style.display=list.length?'none':'block';
+  $('grid').querySelectorAll('.card').forEach(c=>c.onclick=()=>{
+    const it=list.find(x=>x.id===c.dataset.id);if(!it)return;
+    heroItem=it;play(it);
+  });
+}
+function renderHero(){
+  const i=heroItem;
+  if(!i){$('heroBg').style.opacity=0;$('heroKicker').textContent='本地片库';$('heroTitle').textContent='等待片源接入';
+    $('heroDesc').textContent='将 4K 视频放入媒体目录后点击右上角刷新，即可在此浏览与播放。';$('heroTags').innerHTML='';
+    $('heroPlay').disabled=true;$('heroVlc').disabled=true;return}
+  $('heroPlay').disabled=false;$('heroVlc').disabled=false;
+  $('heroBg').src=i.cover||'';$('heroBg').style.opacity=i.cover?'.8':'0';
+  $('heroKicker').textContent=i.group+(i.subtitle?' · '+i.subtitle:'');
+  $('heroTitle').textContent=i.title;
+  $('heroDesc').textContent=`${i.filename} · 码率 ${i.bitrate?(i.bitrate/1000000).toFixed(1)+' Mbps':'自适应'} · 时长 ${dur(i.duration)} · 大小 ${size(i.size)}`;
+  const tags=[i.quality==='4K'?'4K UHD 3840×2160':(i.width?i.width+'×'+i.height:'高清'),i.codec||i.ext,dur(i.duration),size(i.size),i.group];
+  $('heroTags').innerHTML=tags.map((t,k)=>`<span class="tag ${k===0&&i.quality==='4K'?'gold':''}">${esc(t)}</span>`).join('');
+}
+function play(i){
+  resetBiliPlayer();
+  $('pTitle').textContent=i.title;$('pSpec').textContent=`${i.width}×${i.height} · ${i.codec} · ${dur(i.duration)} · ${size(i.size)}`;
+  $('pVlc').style.display='';
+  const v=$('player');v.style.display='block';v.src=i.stream;v.load();v.play().catch(()=>{});
+  $('modal').classList.add('open');$('pVlc').onclick=()=>openVlc(i);
+}
+function openVlc(i){
+  fetch('/api/open?id='+encodeURIComponent(i.id)).then(r=>r.json()).then(d=>{
+    if(d.ok)toast('已在电脑上用 VLC 打开：'+i.title);
+    else toast(d.error||'VLC 调起失败');
+  }).catch(()=>toast('无法连接本地服务'));
+}
+$('heroPlay').onclick=()=>heroItem&&play(heroItem);
+$('heroVlc').onclick=()=>heroItem&&openVlc(heroItem);
+
+/* ---------- 在线片源 ---------- */
+function playOnline(i){
+  resetBiliPlayer();
+  $('pTitle').textContent=i.title+'（'+i.year+'）';
+  $('pSpec').textContent=`${i.width}×${i.height} · ${i.codec} · ${dur(i.duration)} · ${i.license}`;
+  $('pVlc').style.display='none';
+  const v=$('player');v.style.display='block';v.src=i.stream;v.load();v.play().catch(()=>{toast('正在缓冲远程片源…')});
+  $('modal').classList.add('open');
+}
+function renderOnline(){
+  const items=(ONLINE.items||[]).slice().sort((a,b)=>((b.quality||'').includes('4K')?1:0)-((a.quality||'').includes('4K')?1:0));
+  $('onlineGrid').innerHTML=items.map(i=>`
+    <div class="card" data-id="${esc(i.id)}">
+      <div class="thumb">
+        <img class="cover" src="${esc(i.cover)}" alt="${esc(i.title)}" loading="lazy">
+        <span class="badge ${(i.quality||'').includes('4K')?'q4k':'online'}">${esc(i.quality)} · ${esc(i.codec)}</span>
+        <div class="play-over"><div class="play-circle"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div></div>
+      </div>
+      <div class="meta">
+        <h4>${esc(i.title)} <span style="color:var(--sub);font-weight:500;font-size:12px">${esc(i.year)}</span></h4>
+        <p>${esc(i.desc)}</p>
+        <div class="spec"><span>${i.width}×${i.height}</span><span>${esc(i.codec)}</span><span>${dur(i.duration)}</span><span>${esc((i.license||'').split('·')[0].trim())}</span></div>
+      </div>
+    </div>`).join('');
+  $('onlineGrid').querySelectorAll('.card').forEach(c=>c.onclick=()=>{
+    const it=items.find(x=>x.id===c.dataset.id);if(it)playOnline(it);
+  });
+}
+async function loadOnline(){
+  try{const r=await fetch('/api/online');ONLINE=await r.json();onlineLoaded=true;renderOnline();}
+  catch(e){$('onlineGrid').innerHTML='<p class="app-note">在线片源列表加载失败，请刷新重试。</p>';}
+}
+
+/* ---------- 片源导航 ---------- */
+function renderApps(){
+  $('appsGrid').innerHTML=NAV.map(g=>`
+    <section class="nav-section">
+      <h3>${esc(g.group)}<small>${esc(g.sub||'')}</small></h3>
+      <div class="grid">${g.items.map(a=>`
+        <a class="card" href="${esc(a.url)}" target="_blank" rel="noopener">
+          <div class="thumb app-thumb" style="background:${a.color}">
+            <img class="app-poster" src="/apps_cover/${encodeURIComponent(a.name)}" alt="" loading="lazy" onload="this.parentNode.classList.add('has-poster')" onerror="this.remove()">
+            <span class="app-logo">${esc(a.short)}</span>
+            ${a.tag?`<span class="badge">${esc(a.tag)}</span>`:''}
+          </div>
+          <div class="meta">
+            <h4>${esc(a.name)}</h4>
+            <p>${esc(a.sample||a.note)}</p>
+          </div>
+        </a>`).join('')}</div>
+    </section>`).join('');
+}
+
+/* ---------- 刷视频（B站公开流 / 破茧混合 / 登录个性化） ---------- */
+const fmtViews=n=>{n=+n||0;if(n>=1e8)return (n/1e8).toFixed(1)+'亿';if(n>=1e4)return (n/1e4).toFixed(1)+'万';return String(n)};
+async function loadFeed(src, force){
+  feedSrc=src||feedSrc;
+  document.querySelectorAll('#feedChips .chip').forEach(c=>c.classList.toggle('active',c.dataset.src===feedSrc));
+  $('feedHint').textContent='加载中…';
+  try{
+    const r=await fetch('/api/feed?src='+feedSrc+(force?'&refresh=1':''));
+    const d=await r.json();
+    FEED.items=d.items||[];feedLoaded=true;heroFeedIdx=0;
+    if(d.needLogin){
+      $('feedHint').textContent='请先登录 B站';
+      renderFeed();
+      return;
+    }
+    $('feedHint').textContent=d.error?('接口异常：'+d.error):((d.name||'B站')+' · '+FEED.items.length+' 条 · 更新于 '+d.updated);
+    renderFeed();
+  }catch(e){
+    $('feedHint').textContent='加载失败，请检查网络后点右上角刷新';
+    $('feedShelf').innerHTML='';
+  }
+}
+function renderFeed(){
+  const q=($('q').value||'').trim().toLowerCase();
+  const items=(FEED.items||[]).filter(i=>!q||(i.title+i.owner).toLowerCase().includes(q));
+  if(!items.length){
+    $('fHeroBg').style.opacity=0;
+    $('fHeroKicker').textContent=BILI_FEED_NAMES[feedSrc]||'B站';
+    $('fHeroTitle').textContent=(feedSrc==='personal'&&!BILI.loggedIn)?'登录后启用「为你推荐」':'暂时没有可显示的公开视频';
+    $('fHeroDesc').textContent=(feedSrc==='personal'&&!BILI.loggedIn)?'点右上角「登录 B 站」扫码，即可把个人推荐流与关注列表接进来。':'请点右上角刷新重试，或切换下方频道。';
+    $('fHeroPlay').onclick=null;$('fHeroNext').onclick=null;$('feedShelf').innerHTML='';
+    return;
+  }
+  if(heroFeedIdx>=items.length)heroFeedIdx=0;
+  const h=items[heroFeedIdx];
+  $('fHeroBg').src=h.cover;$('fHeroBg').style.opacity='.8';
+  $('fHeroKicker').textContent=(BILI_FEED_NAMES[feedSrc]||'B站')+((h.topic&&h.topic!==(BILI_FEED_NAMES[feedSrc]||''))?' · '+h.topic:'')+' · '+h.owner;
+  $('fHeroTitle').textContent=h.title;
+  $('fHeroDesc').textContent=`${fmtViews(h.views)} 次播放 · 时长 ${dur(h.duration)} · 来源 B站公开视频（官方播放器内嵌播放）`;
+  $('fHeroPlay').onclick=()=>playBili(h,items);
+  $('fHeroNext').onclick=()=>{heroFeedIdx=(heroFeedIdx+1)%items.length;renderFeed()};
+  $('feedShelf').innerHTML=items.map((i,idx)=>`
+    <div class="vcard" data-idx="${idx}">
+      <div class="vthumb">
+        <img src="${esc(i.cover)}" alt="${esc(i.title)}" loading="lazy">
+        ${i.topic?`<span class="vtopic">${esc(i.topic)}</span>`:''}
+        <span class="vviews">▶ ${fmtViews(i.views)}</span>
+        <span class="vbadge">${dur(i.duration)}</span>
+        <div class="play-over"><div class="play-circle"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div></div>
+      </div>
+      <div class="vmeta"><h4>${esc(i.title)}</h4><p>${esc(i.owner)}</p></div>
+    </div>`).join('');
+  $('feedShelf').querySelectorAll('.vcard').forEach(c=>c.onclick=()=>{
+    const it=items[+c.dataset.idx];if(!it)return;
+    heroFeedIdx=+c.dataset.idx;playBili(it,items);
+  });
+}
+function resetBiliPlayer(){
+  const f=$('biliFrame');f.src='about:blank';f.style.display='none';
+  $('pBiliOpen').style.display='none';$('pNext').style.display='none';
+  const v=$('player');v.style.display='block';
+}
+function playBili(it, list){
+  currentBili=it;currentBiliList=(list&&list.length)?list:[it];
+  $('pTitle').textContent=it.title;
+  $('pSpec').textContent=`${it.owner} · ${fmtViews(it.views)} 次播放 · ${dur(it.duration)} · 公开接口 + B站官方播放器`;
+  const v=$('player');v.pause();v.removeAttribute('src');v.style.display='none';
+  $('pVlc').style.display='none';
+  $('pBiliOpen').style.display='';$('pBiliOpen').href='https://www.bilibili.com/video/'+it.bvid+'/';
+  $('pNext').style.display=currentBiliList.length>1?'':'none';
+  const f=$('biliFrame');f.style.display='block';
+  f.src='https://player.bilibili.com/player.html?bvid='+encodeURIComponent(it.bvid)+'&page=1&autoplay=1&high_quality=1&danmaku=1';
+  $('modal').classList.add('open');
+}
+$('pNext').onclick=()=>{
+  if(!currentBili||currentBiliList.length<2)return;
+  const idx=currentBiliList.findIndex(x=>x.bvid===currentBili.bvid);
+  const nx=currentBiliList[(idx+1)%currentBiliList.length];
+  if(nx)playBili(nx,currentBiliList);
+};
+
+/* ---------- B站登录（扫码） ---------- */
+async function refreshBiliStatus(){
+  try{const r=await fetch('/api/bili/status');BILI=await r.json();}catch(e){}
+  renderLoginBtn();
+  loadFollowing();
+  loadFollowingVideos();
+}
+function renderLoginBtn(){
+  const b=$('biliLoginBtn');
+  if(BILI.loggedIn){b.textContent='已登录 · '+(BILI.uname||'B站');b.classList.add('on');}
+  else{b.textContent='登录 B 站';b.classList.remove('on');}
+  const lk=document.querySelector('#feedChips .chip[data-src="personal"] .lk');
+  if(lk) lk.style.display=BILI.loggedIn?'none':'';
+}
+function openLogin(){$('loginModal').classList.add('open');newQr();}
+function stopQr(){if(qrTimer){clearInterval(qrTimer);qrTimer=null;}qrKey=null;}
+async function newQr(){
+  stopQr();
+  $('qrStatus').textContent='正在生成二维码…';
+  $('qrExpired').style.display='none';$('qrImg').style.opacity=.25;
+  try{
+    const r=await fetch('/api/bili/login/qr',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const d=await r.json();
+    if(!d.ok){$('qrStatus').textContent='二维码生成失败：'+(d.error||'');return;}
+    qrKey=d.key;
+    $('qrImg').src='/api/bili/qr?key='+encodeURIComponent(d.key);
+    $('qrImg').style.opacity=1;
+    $('qrStatus').textContent='请用「哔哩哔哩」App 扫码登录';
+    qrTimer=setInterval(pollQr,2000);
+  }catch(e){$('qrStatus').textContent='无法连接本地服务';}
+}
+async function pollQr(){
+  if(!qrKey)return;
+  try{
+    const r=await fetch('/api/bili/login/poll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:qrKey})});
+    const d=await r.json();
+    if(d.message)$('qrStatus').textContent=d.message;
+    if(d.status==='ok'){
+      stopQr();$('loginModal').classList.remove('open');
+      toast('已登录 B站：'+(d.uname||''));
+      BILI={loggedIn:true,uname:d.uname||'',mid:d.mid||0,face:d.face||''};
+      renderLoginBtn();loadFollowing();loadFollowingVideos();
+      loadFeed('personal',true);
+    }else if(d.status==='expired'){
+      stopQr();$('qrExpired').style.display='flex';
+    }
+  }catch(e){}
+}
+async function logoutBili(){
+  try{await fetch('/api/bili/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});}catch(e){}
+  BILI={loggedIn:false,uname:'',mid:0,face:''};renderLoginBtn();FOLLOWING=[];FOLLOW_VIDEOS=[];renderFollow();renderFollowVideos();toast('已退出登录');
+  if(feedSrc==='personal'){feedLoaded=false;FEED={items:[]};loadFeed('mix',false);}
+}
+$('biliLoginBtn').onclick=()=>{
+  if(BILI.loggedIn){if(confirm('已登录：'+(BILI.uname||'B站')+'\n点击「确定」退出登录'))logoutBili();}
+  else openLogin();
+};
+$('lmClose').onclick=()=>{stopQr();$('loginModal').classList.remove('open');};
+$('loginModal').onclick=e=>{if(e.target===$('loginModal'))$('lmClose').click();};
+$('qrRefresh').onclick=newQr;
+$('qrRefresh2').onclick=newQr;
+
+/* ---------- 关注 · 预约 ---------- */
+function colorOf(s){let h=0;for(const ch of (s||'x'))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h},58%,52%)`;}
+function platCls(p){p=p||'';if(p.includes('B站')||p.toLowerCase().includes('bilibili'))return 'bili';if(p.includes('抖音'))return 'dy';if(p.includes('红果'))return 'hg';return 'other';}
+/* 关注博主最新视频：hover 静音预览 */
+function startHover(card,it){
+  if(!card||!it)return;
+  stopHover();
+  hvTimer=setTimeout(()=>{
+    const thumb=card.querySelector('.vthumb');if(!thumb)return;
+    let v=thumb.querySelector('video.hv');
+    if(!v){
+      v=document.createElement('video');
+      v.className='hv';v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';
+      v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;background:#000';
+      v.src='/api/bili/preview?bvid='+encodeURIComponent(it.bvid);
+      thumb.appendChild(v);
+    }
+    hvVideo=v;
+    v.currentTime=0;
+    v.play().catch(()=>{});
+  },350);
+}
+function stopHover(){
+  if(hvTimer){clearTimeout(hvTimer);hvTimer=null;}
+  if(hvVideo){const v=hvVideo;hvVideo=null;try{v.pause();}catch(e){};setTimeout(()=>{try{v.remove();}catch(e){}},60);}
+}
+async function loadFollowingVideos(){
+  if(!BILI.loggedIn){FOLLOW_VIDEOS=[];renderFollowVideos();return;}
+  try{const r=await fetch('/api/bili/following_videos');const d=await r.json();FOLLOW_VIDEOS=d.ok?(d.items||[]):[];}
+  catch(e){FOLLOW_VIDEOS=[];}
+  renderFollowVideos();
+}
+function renderFollowVideos(){
+  const wrap=$('followVideos');
+  if(!FOLLOW_VIDEOS.length){
+    wrap.innerHTML=BILI.loggedIn
+      ?'<div class="follow-empty">关注博主近期暂无公开视频</div>'
+      :'<div class="follow-empty">登录 B站 后，这里自动展示你关注博主的最新视频（鼠标悬停海报即可预览）</div>';
+    return;
+  }
+  wrap.innerHTML=FOLLOW_VIDEOS.map((i,idx)=>`
+    <div class="vcard" data-idx="${idx}">
+      <div class="vthumb">
+        <img class="cover" src="${esc(i.cover)}" alt="${esc(i.title)}" loading="lazy">
+        <span class="vviews">${i.playText?'▶ '+esc(i.playText):''}</span>
+        <span class="vbadge">${dur(i.duration)}</span>
+        ${i.pub?`<span class="vtopic">${esc(i.pub)}</span>`:''}
+      </div>
+      <div class="vmeta"><h4>${esc(i.title)}</h4><p>${esc(i.owner)}</p></div>
+    </div>`).join('');
+  wrap.querySelectorAll('.vcard').forEach(c=>{
+    const it=FOLLOW_VIDEOS[+c.dataset.idx];if(!it)return;
+    c.onclick=()=>playBili(it,FOLLOW_VIDEOS);
+    c.addEventListener('mouseenter',()=>startHover(c,it));
+    c.addEventListener('mouseleave',stopHover);
+  });
+}
+async function loadFollowing(){
+  if(!BILI.loggedIn){FOLLOWING=[];renderFollow();return;}
+  try{
+    const r=await fetch('/api/bili/following');const d=await r.json();
+    FOLLOWING=d.ok?(d.items||[]):[];
+    if(!d.ok&&d.error)toast('关注同步失败：'+d.error);
+  }catch(e){FOLLOWING=[];}
+  renderFollow();
+}
+async function loadWatch(){
+  try{const r=await fetch('/api/watchlist');WATCH=(await r.json()).items||[];}catch(e){WATCH=[];}
+  renderFollow();
+}
+function renderFollow(){
+  const wrap=$('followList');
+  let html='';
+  if(FOLLOWING.length){
+    html+=FOLLOWING.slice(0,24).map(u=>`
+      <a class="fcard" href="${esc(u.url)}" target="_blank" rel="noopener" title="${esc(u.sign||u.uname)}">
+        <span class="fav" style="background:${colorOf(u.uname)}">${esc((u.uname||'?').slice(0,1))}</span>
+        <span class="fname">${esc(u.uname)}</span>
+        <span class="fbadge bili">B站</span>
+      </a>`).join('');
+  }
+  html+=WATCH.map(w=>`
+    <div class="fcard">
+      <span class="fbadge ${platCls(w.platform)}">${esc(w.platform||'其他')}</span>
+      ${w.url?`<a class="fname" href="${esc(w.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(w.name)}</a>`:`<span class="fname">${esc(w.name)}</span>`}
+      ${w.note?`<span class="fnote" title="${esc(w.note)}">${esc(w.note)}</span>`:''}
+      ${w.due?`<span class="fnote" title="提醒时间">⏰ ${esc(String(w.due).replace('T',' '))}</span>`:''}
+      <button class="fdel" data-id="${esc(w.id)}" title="移除">×</button>
+    </div>`).join('');
+  if(!html)html='<div class="follow-empty">登录 B站 后自动同步关注；抖音 / 红果 的预约请点「＋ 添加」手动加入</div>';
+  wrap.innerHTML=html;
+  wrap.querySelectorAll('.fdel').forEach(b=>b.onclick=async()=>{
+    await fetch('/api/watchlist/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:b.dataset.id})});
+    await loadWatch();toast('已移除');
+  });
+}
+$('addFollowBtn').onclick=()=>{$('followModal').classList.add('open');$('fmName').focus();};
+$('fmCancel').onclick=()=>$('followModal').classList.remove('open');
+$('followModal').onclick=e=>{if(e.target===$('followModal'))$('fmCancel').click();};
+$('fmSave').onclick=async()=>{
+  const name=$('fmName').value.trim();
+  if(!name){toast('请填写名称');return;}
+  const body={platform:$('fmPlatform').value,name,url:$('fmUrl').value.trim(),note:$('fmNote').value.trim(),due:$('fmDue').value};
+  try{
+    const r=await fetch('/api/watchlist/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json();
+    if(!d.ok){toast(d.error||'保存失败');return;}
+    WATCH=d.items||[];renderFollow();
+    $('fmName').value='';$('fmUrl').value='';$('fmNote').value='';$('fmDue').value='';
+    $('followModal').classList.remove('open');toast('已添加：'+name);
+  }catch(e){toast('无法连接本地服务');}
+};
+
+/* ---------- 视图切换 ---------- */
+function setView(v){
+  view=v;
+  document.querySelectorAll('#viewtabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  $('feedView').style.display=v==='feed'?'':'none';
+  $('localView').style.display=v==='local'?'':'none';
+  $('onlineView').style.display=v==='online'?'':'none';
+  $('appsView').style.display=v==='apps'?'':'none';
+  if(v==='online'&&!onlineLoaded)loadOnline();
+  if(v==='feed'&&!feedLoaded)loadFeed(feedSrc);
+  try{history.replaceState(null,'','#'+v)}catch(e){}
+}
+function closeModal(){
+  $('player').pause();$('player').removeAttribute('src');
+  $('biliFrame').src='about:blank';$('biliFrame').style.display='none';
+  $('player').style.display='block';
+  $('modal').classList.remove('open');
+}
+$('pClose').onclick=closeModal;
+$('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();$('lmClose').onclick();$('fmCancel').onclick();}});
+document.querySelectorAll('#viewtabs .tab').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+document.querySelectorAll('#feedChips .chip').forEach(c=>c.onclick=()=>{
+  const src=c.dataset.src;
+  if(src==='personal'&&!BILI.loggedIn){toast('请先登录 B站');openLogin();return;}
+  if(feedSrc===src&&feedLoaded)return;
+  loadFeed(src,false);
+});
+$('q').oninput=()=>{if(view==='feed')renderFeed();else render()};
+$('refresh').onclick=()=>{
+  if(view==='feed'){toast('正在刷新视频流…');loadFeed(feedSrc,true)}
+  else if(view==='local'){toast('正在重新扫描片源…');load(true)}
+  else if(view==='online'){loadOnline();toast('已刷新在线片源')}
+};
+
+async function load(force=false){
+  try{const r=await fetch('/api/library'+(force?'?refresh=1':''));LIB=await r.json();render()}
+  catch(e){$('heroTitle').textContent='服务未连接';$('heroDesc').textContent='请确认悦己影库服务已启动。'}
+}
+function bindWinCtl(){
+  const bind=(id,fn)=>{const el=$(id);if(!el)return;el.onclick=()=>{try{if(window.pywebview&&window.pywebview.api&&window.pywebview.api[fn])window.pywebview.api[fn]();}catch(e){}};};
+  bind('winClose','close');bind('winMin','minimize');bind('winMax','toggle_max');
+}
+bindWinCtl();
+window.addEventListener('pywebviewready',bindWinCtl);
+function bindDrag(){
+  const hd=document.querySelector('header');if(!hd)return;
+  hd.addEventListener('mousedown',e=>{
+    if(e.button!==0)return;
+    if(e.target.closest('button,a,input,select,textarea'))return;
+    if(window.pywebview&&window.pywebview.api&&window.pywebview.api.drag)window.pywebview.api.drag();
+  });
+}
+bindDrag();
+
+/* 预约到点提醒轮询 */
+let REMIND_DING=new Set();
+async function checkReminders(){
+  let items=[];
+  try{const r=await fetch('/api/reminders');items=(await r.json()).items||[];}catch(e){}
+  const bar=$('remindBar');
+  if(!items.length){bar.style.display='none';return;}
+  bar.style.display='flex';
+  bar.innerHTML='<b>⏰ 预约提醒</b>'+items.map(x=>`<span class="rb-item"><b>${esc(x.platform||'')}</b> ${esc(x.name)}${x.note?' · '+esc(x.note):''}${x.url?` <a href="${esc(x.url)}" target="_blank" rel="noopener">去看看 →</a>`:''} <button data-id="${esc(x.id)}">知道了</button></span>`).join('');
+  bar.querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{await fetch('/api/reminders/ack',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:b.dataset.id})});checkReminders();});
+  if(items.some(x=>!REMIND_DING.has(x.id))){
+    items.forEach(x=>REMIND_DING.add(x.id));
+    try{const A=window.AudioContext||window.webkitAudioContext;const ac=new A();const o=ac.createOscillator();const g=ac.createGain();o.type='sine';o.frequency.value=880;g.gain.value=.06;o.connect(g);g.connect(ac.destination);o.start();setTimeout(()=>{o.stop();ac.close();},450);}catch(e){}
+    toast('预约到点：'+(items[0].name||''));
+  }
+}
+setInterval(checkReminders,20000);checkReminders();
+
+renderApps();
+(function mobileTabs(){
+  const nav=$('viewtabs'), hd=document.querySelector('header'), mn=document.querySelector('main');
+  if(window.innerWidth<=560 && nav && hd && mn && nav.parentNode===hd){
+    mn.parentNode.insertBefore(nav, mn);
+    nav.classList.add('mob-tabs');
+    nav.style.cssText='display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:10px 12px 0;padding:4px;border-radius:10px;background:rgba(0,0,0,.055);width:auto;max-width:calc(100vw - 24px);box-sizing:border-box';
+    Array.prototype.forEach.call(nav.children, b => {
+      b.style.cssText='padding:7px 2px;font-size:12px;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none';
+    });
+  }
+})();
+const initHash=(location.hash||'').replace('#','');
+setView(['feed','local','online','apps'].includes(initHash)?initHash:'feed');
+load();
+refreshBiliStatus();
+loadWatch();
+</script>
+</body>
+</html>
