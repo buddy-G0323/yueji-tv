@@ -369,7 +369,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
     <div class="grid" id="grid"></div>
     <div class="empty" id="empty" style="display:none">
       <h3>还没有匹配的片源</h3>
-      <p>把视频文件（MP4 / MKV / MOV / TS）放进 <code>media/4KDemo</code> 等媒体目录，或在 <code>dirs.txt</code> 里每行写一个目录<br>点击右上角刷新，海报墙会自动生成封面与 4K 参数。</p>
+      <p>把视频文件（MP4 / MKV / MOV / TS）放进 <code>D:\Media\4KDemo</code> 或 <code>D:\Users\buddy-1\Media\电影</code><br>点击右上角刷新，海报墙会自动生成封面与 4K 参数。</p>
     </div>
   </div>
 
@@ -660,13 +660,21 @@ function renderApps(){
 
 /* ---------- 刷视频（B站公开流 / 破茧混合 / 登录个性化） ---------- */
 const fmtViews=n=>{n=+n||0;if(n>=1e8)return (n/1e8).toFixed(1)+'亿';if(n>=1e4)return (n/1e4).toFixed(1)+'万';return String(n)};
+let feedSeq=0;
 async function loadFeed(src, force){
   feedSrc=src||feedSrc;
+  const seq=++feedSeq;
   document.querySelectorAll('#feedChips .chip').forEach(c=>c.classList.toggle('active',c.dataset.src===feedSrc));
-  $('feedHint').textContent='加载中…';
+  $('feedHint').textContent='加载中…'+(feedSrc==='mix'?'（聚合 10 个分区）':'');
   try{
-    const r=await fetch('/api/feed?src='+feedSrc+(force?'&refresh=1':''));
-    const d=await r.json();
+    const ctl=new AbortController();
+    const tmr=setTimeout(()=>ctl.abort(),20000);
+    let r,d;
+    try{
+      r=await fetch('/api/feed?src='+feedSrc+(force?'&refresh=1':''),{signal:ctl.signal});
+      d=await r.json();
+    }finally{clearTimeout(tmr);}
+    if(seq!==feedSeq)return;
     FEED.items=d.items||[];feedLoaded=true;heroFeedIdx=0;
     if(d.needLogin){
       $('feedHint').textContent='请先登录 B站';
@@ -676,8 +684,8 @@ async function loadFeed(src, force){
     $('feedHint').textContent=d.error?('接口异常：'+d.error):((d.name||'B站')+' · '+FEED.items.length+' 条 · 更新于 '+d.updated);
     renderFeed();
   }catch(e){
-    $('feedHint').textContent='加载失败，请检查网络后点右上角刷新';
-    $('feedShelf').innerHTML='';
+    if(seq!==feedSeq)return;
+    $('feedHint').textContent='加载超时或失败，请点右上角刷新重试';
   }
 }
 function renderFeed(){
@@ -744,7 +752,7 @@ async function refreshBiliStatus(){
   try{const r=await fetch('/api/bili/status');BILI=await r.json();}catch(e){}
   renderLoginBtn();
   loadFollowing();
-  loadFollowingVideos();
+  setTimeout(loadFollowingVideos, 600);   // 错峰，避免启动瞬间打满 B站接口
 }
 function renderLoginBtn(){
   const b=$('biliLoginBtn');
@@ -780,7 +788,7 @@ async function pollQr(){
       stopQr();$('loginModal').classList.remove('open');
       toast('已登录 B站：'+(d.uname||''));
       BILI={loggedIn:true,uname:d.uname||'',mid:d.mid||0,face:d.face||''};
-      renderLoginBtn();loadFollowing();loadFollowingVideos();
+      renderLoginBtn();loadFollowing();setTimeout(loadFollowingVideos,300);
       loadFeed('personal',true);
     }else if(d.status==='expired'){
       stopQr();$('qrExpired').style.display='flex';
@@ -820,7 +828,9 @@ function startHover(card,it){
     }
     hvVideo=v;
     v.currentTime=0;
-    v.play().catch(()=>{});
+    const kill=setTimeout(()=>{if(hvVideo===v){try{v.pause()}catch(e){};v.remove();hvVideo=null;}},8000);
+    v.addEventListener('playing',()=>clearTimeout(kill),{once:true});
+    v.play().catch(()=>{clearTimeout(kill);});
   },350);
 }
 function stopHover(){
@@ -915,6 +925,7 @@ $('fmSave').onclick=async()=>{
 };
 
 /* ---------- 视图切换 ---------- */
+let appsLoaded=false;
 function setView(v){
   view=v;
   document.querySelectorAll('#viewtabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
@@ -924,6 +935,7 @@ function setView(v){
   $('appsView').style.display=v==='apps'?'':'none';
   if(v==='online'&&!onlineLoaded)loadOnline();
   if(v==='feed'&&!feedLoaded)loadFeed(feedSrc);
+  if(v==='apps'&&!appsLoaded){renderApps();appsLoaded=true;}
   try{history.replaceState(null,'','#'+v)}catch(e){}
 }
 function closeModal(){
@@ -987,7 +999,6 @@ async function checkReminders(){
 }
 setInterval(checkReminders,20000);checkReminders();
 
-renderApps();
 (function mobileTabs(){
   const nav=$('viewtabs'), hd=document.querySelector('header'), mn=document.querySelector('main');
   if(window.innerWidth<=560 && nav && hd && mn && nav.parentNode===hd){
@@ -1002,8 +1013,8 @@ renderApps();
 const initHash=(location.hash||'').replace('#','');
 setView(['feed','local','online','apps'].includes(initHash)?initHash:'feed');
 load();
-refreshBiliStatus();
 loadWatch();
+setTimeout(refreshBiliStatus, 350);   // 启动错峰：先本地秒开，再拉 B站账号态
 </script>
 </body>
 </html>

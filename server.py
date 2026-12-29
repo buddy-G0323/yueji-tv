@@ -16,15 +16,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-PORT = int(os.environ.get("YUJI_PORT") or os.environ.get("PORT") or "8099")
+PORT = 8099
 VIDEO_EXTS = {".mp4", ".mkv", ".mov", ".ts", ".avi", ".webm", ".m2ts", ".flv", ".rmvb", ".wmv"}
 
-# 默认媒体目录：项目内 media/ 下（可用环境变量 YUJI_MEDIA 改根目录，或在 dirs.txt 每行追加一个目录）
-MEDIA_HOME = Path(os.environ.get("YUJI_MEDIA") or (ROOT / "media"))
+# 默认媒体目录（可在 dirs.txt 中每行追加一个目录）
 DEFAULT_DIRS = [
-    str(MEDIA_HOME / "4KDemo"),
-    str(MEDIA_HOME / "电影"),
-    str(MEDIA_HOME / "剧集"),
+    r"D:\Media\4KDemo",
+    r"D:\Users\buddy-1\Media\4K片库",
+    r"D:\Users\buddy-1\Media\电影",
+    r"D:\Users\buddy-1\Media\剧集",
 ]
 
 # 演示片友好标题映射
@@ -38,29 +38,18 @@ TITLE_MAP = {
 }
 
 def find_tool(name):
-    """查找外部工具：环境变量 <NAME>_PATH → 项目 bin/ 目录 → 系统 PATH。"""
-    env = os.environ.get(name.upper() + "_PATH")
-    if env and Path(env).exists():
-        return env
-    for cand in (ROOT / "bin" / (name + ".exe"), ROOT / "bin" / name, ROOT / (name + ".exe"), ROOT / name):
-        if cand.exists():
-            return str(cand)
+    candidates = [
+        Path(os.environ.get("YUJI_BIN") or (ROOT / "bin")) / (name + ".exe"),
+        Path(r"D:\Users\buddy-1\Apps\Jellyfin") / (name + ".exe"),
+    ]
+    for c in candidates:
+        if c.is_file():
+            return str(c)
     return shutil.which(name)
-
-
-def find_vlc():
-    env = os.environ.get("VLC_PATH")
-    if env and Path(env).exists():
-        return env
-    for cand in (r"C:\Program Files\VideoLAN\VLC\vlc.exe", r"C:\Program Files (x86)\VideoLAN\VLC\vlc.exe"):
-        if os.path.isfile(cand):
-            return cand
-    return shutil.which("vlc") or r"C:\Program Files\VideoLAN\VLC\vlc.exe"
-
 
 FFPROBE = find_tool("ffprobe")
 FFMPEG = find_tool("ffmpeg")
-VLC = find_vlc()
+VLC = os.environ.get("YUJI_VLC") or r"C:\Program Files\VideoLAN\VLC\vlc.exe"
 
 # 合法公开在线片源（Blender 基金会开源电影，CC BY 授权，经 Wikimedia Commons 官方转码分发）
 # 经服务端代理转发：统一 UA、Range 透传、429/503 自动重试，浏览器只需访问本机门户。
@@ -153,26 +142,46 @@ BILI_FEEDS = {
 BILI_FEED_NAMES = {"popular": "B站热门", "ranking": "B站排行榜", "precious": "入站必刷"}
 BILI_CACHE = {}
 BILI_PIC = {}
-BILI_OPENER = {"op": None}
+BILI_OPENER = {"op": None, "local": threading.local(), "lock": threading.Lock()}
 BILI_LOCK = threading.Lock()
+BILI_REFRESH = {}          # 每个数据源的后台刷新锁，避免并发重复拉取
+BILI_MISS = {}             # 封面 404 短时负缓存，防止反复补抓导致请求雪崩
+COVER_SEMA = threading.Semaphore(12)   # 限制封面并发下载，防止线程雪崩拖垮界面
+STREAM_SEMA = threading.Semaphore(8)   # 限制远程视频代理并发
+APP_MAP = {"data": None}
 BILI_DIR = COVERS_DIR / "bili"
 
 
 def _bili_opener():
-    if BILI_OPENER["op"] is None:
+    """每线程独立 CookieJar + 带锁单次预热，避免并发初始化抖动。"""
+    op = getattr(BILI_OPENER["local"], "op", None)
+    if op is not None:
+        return op
+    with BILI_OPENER["lock"]:
+        base = BILI_OPENER["op"]
+        if base is None:
+            cj = http.cookiejar.CookieJar()
+            base = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+            for warm in ("https://www.bilibili.com/", "https://api.bilibili.com/x/frontend/finger/spi"):
+                try:
+                    rq = urllib.request.Request(warm, headers={"User-Agent": BILI_UA, "Referer": "https://www.bilibili.com/"})
+                    base.open(rq, timeout=6).read()
+                except Exception:
+                    pass
+            BILI_OPENER["op"] = base
+        # 复用预热得到的 Cookie，但每个线程独立 Jar，避免多线程写冲突
         cj = http.cookiejar.CookieJar()
+        try:
+            for c in base.handlers[0].cookiejar:
+                cj.set_cookie(c)
+        except Exception:
+            pass
         op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
-        for warm in ("https://www.bilibili.com/", "https://api.bilibili.com/x/frontend/finger/spi"):
-            try:
-                rq = urllib.request.Request(warm, headers={"User-Agent": BILI_UA, "Referer": "https://www.bilibili.com/"})
-                op.open(rq, timeout=12).read()
-            except Exception:
-                pass
-        BILI_OPENER["op"] = op
-    return BILI_OPENER["op"]
+        BILI_OPENER["local"].op = op
+        return op
 
 
-def _bili_get(url, ref="https://www.bilibili.com/", timeout=15):
+def _bili_get(url, ref="https://www.bilibili.com/", timeout=8):
     import gzip
     op = _bili_opener()
     rq = urllib.request.Request(url, headers={
@@ -186,41 +195,77 @@ def _bili_get(url, ref="https://www.bilibili.com/", timeout=15):
         return raw
 
 
+def _stale_refresh(key, ttl, fn, force=False, cache_dict=None):
+    """陈旧优先（stale-while-revalidate）：有缓存立即返回，后台单飞刷新，避免点击阻塞。"""
+    cache = BILI_CACHE if cache_dict is None else cache_dict
+    now = time.time()
+    with BILI_LOCK:
+        hit = cache.get(key)
+    if hit and not force and now - hit[0] < ttl:
+        return hit[1]
+    rk = "refresh:%s:%s" % (id(cache), key)
+    with BILI_LOCK:
+        busy = BILI_REFRESH.get(rk)
+        if busy is None:
+            busy = threading.Lock()
+            BILI_REFRESH[rk] = busy
+    if not busy.acquire(blocking=False):
+        return hit[1] if hit else None
+
+    def work():
+        try:
+            res = fn()
+            if res is not None:
+                with BILI_LOCK:
+                    cache[key] = (time.time(), res)
+        except Exception:
+            pass
+        finally:
+            with BILI_LOCK:
+                if BILI_REFRESH.get(rk) is busy:
+                    BILI_REFRESH.pop(rk, None)
+            busy.release()
+
+    if hit:
+        threading.Thread(target=work, daemon=True).start()
+        return hit[1]
+    work()
+    with BILI_LOCK:
+        fresh = cache.get(key)
+    return fresh[1] if fresh else None
+
+
 def fetch_bili_feed(src, force=False):
     if src == "personal":
         if not (_bili_auth().get("cookie") or ""):
             return {"src": src, "name": "为你推荐", "items": [], "needLogin": True, "error": "需登录 B站 后使用"}
-        with BILI_LOCK:
-            hit = BILI_CACHE.get("personal")
-            if hit and not force and time.time() - hit[0] < 300:
-                return hit[1]
-        items = _fetch_bili_personal()
-        if items is None:
-            return {"src": src, "name": "为你推荐", "items": [], "error": "推荐接口失败（登录可能已过期，请重新登录）"}
-        res = {"src": src, "name": "为你推荐 · " + (_bili_auth().get("uname") or "B站"),
-               "items": items, "updated": time.strftime("%Y-%m-%d %H:%M:%S")}
-        with BILI_LOCK:
-            BILI_CACHE["personal"] = (time.time(), res)
-        return res
+
+        def _load():
+            items = _fetch_bili_personal()
+            if items is None:
+                return None
+            return {"src": src, "name": "为你推荐 · " + (_bili_auth().get("uname") or "B站"),
+                    "items": items, "updated": time.strftime("%Y-%m-%d %H:%M:%S")}
+
+        res = _stale_refresh("personal", 300, _load, force)
+        if res:
+            return res
+        return {"src": src, "name": "为你推荐", "items": [], "error": "推荐接口失败（登录可能已过期，请重新登录）"}
     if src == "mix":
-        with BILI_LOCK:
-            hit = BILI_CACHE.get("mix")
-            if hit and not force and time.time() - hit[0] < 240:
-                return hit[1]
-        items = _fetch_bili_mix()
-        res = {"src": "mix", "name": "破茧混合 · %d 大分区" % len(BILI_MIX_RIDS), "items": items,
-               "updated": time.strftime("%Y-%m-%d %H:%M:%S")}
-        with BILI_LOCK:
-            BILI_CACHE["mix"] = (time.time(), res)
-        return res
+        def _load():
+            items = _fetch_bili_mix()
+            return {"src": "mix", "name": "破茧混合 · %d 大分区" % len(BILI_MIX_RIDS), "items": items,
+                    "updated": time.strftime("%Y-%m-%d %H:%M:%S")}
+
+        res = _stale_refresh("mix", 240, _load, force)
+        if res:
+            return res
+        return {"src": "mix", "name": "破茧混合", "items": [], "error": "分区聚合暂不可用，请稍后刷新"}
     url = BILI_FEEDS.get(src)
     if not url:
         return {"src": src, "name": "", "items": [], "error": "未知频道"}
-    with BILI_LOCK:
-        hit = BILI_CACHE.get(src)
-        if hit and not force and time.time() - hit[0] < 600:
-            return hit[1]
-    try:
+
+    def _load():
         data = json.loads(_bili_get(url).decode("utf-8", "replace"))
         raw_items = (data.get("data") or {}).get("list") or []
         items = []
@@ -247,20 +292,17 @@ def fetch_bili_feed(src, force=False):
                 "cover": "/bili_cover/" + bvid,
                 "url": "https://www.bilibili.com/video/" + bvid + "/",
             })
-        result = {"src": src, "name": BILI_FEED_NAMES.get(src, src), "items": items,
-                  "updated": time.strftime("%Y-%m-%d %H:%M:%S")}
-        with BILI_LOCK:
-            BILI_CACHE[src] = (time.time(), result)
-        return result
-    except Exception as e:
-        with BILI_LOCK:
-            hit = BILI_CACHE.get(src)
-        if hit:
-            return hit[1]
-        return {"src": src, "name": BILI_FEED_NAMES.get(src, src), "items": [], "error": str(e)[:120]}
+        return {"src": src, "name": BILI_FEED_NAMES.get(src, src), "items": items,
+                "updated": time.strftime("%Y-%m-%d %H:%M:%S")}
+
+    res = _stale_refresh(src, 600, _load, force)
+    if res:
+        return res
+    return {"src": src, "name": BILI_FEED_NAMES.get(src, src), "items": [], "error": "频道接口暂不可用"}
 
 
 def bili_cover_path(bvid):
+    """封面本地磁盘缓存。绝不为了单张封面反查全频道（那是启动卡死的主因之一）。"""
     BILI_DIR.mkdir(parents=True, exist_ok=True)
     safe = re.sub(r"[^A-Za-z0-9_]", "", bvid)
     if not safe:
@@ -268,25 +310,32 @@ def bili_cover_path(bvid):
     p = BILI_DIR / (safe + ".jpg")
     if p.is_file() and p.stat().st_size > 1000:
         return p
+    now = time.time()
+    if BILI_MISS.get(safe, 0) > now:
+        return None
     url = BILI_PIC.get(bvid)
     if not url:
-        for s in BILI_FEEDS:
-            try:
-                fetch_bili_feed(s)
-            except Exception:
-                pass
-        url = BILI_PIC.get(bvid)
-    if not url:
         return None
-    for attempt in range(2):
-        try:
-            rq = urllib.request.Request(url, headers={"User-Agent": BILI_UA, "Referer": "https://www.bilibili.com/"})
-            data = urllib.request.urlopen(rq, timeout=20).read()
-            if len(data) > 1000:
+    if not COVER_SEMA.acquire(timeout=1.5):
+        return None
+    try:
+        rq = urllib.request.Request(url, headers={"User-Agent": BILI_UA, "Referer": "https://www.bilibili.com/"})
+        data = urllib.request.urlopen(rq, timeout=8).read()
+        if len(data) > 1000:
+            tmp = BILI_DIR / (safe + ".tmp")
+            tmp.write_bytes(data)
+            try:
+                tmp.replace(p)
+            except Exception:
                 p.write_bytes(data)
-                return p
-        except Exception:
-            time.sleep(0.6)
+            return p
+    except Exception:
+        pass
+    finally:
+        COVER_SEMA.release()
+    BILI_MISS[safe] = now + 60
+    if len(BILI_MISS) > 2000:
+        BILI_MISS.clear()
     return None
 
 
@@ -340,7 +389,7 @@ def _bili_auth():
     return BILI_AUTH
 
 
-def _bili_authed_get(url, ref="https://www.bilibili.com/"):
+def _bili_authed_get(url, ref="https://www.bilibili.com/", timeout=8):
     import gzip
     cookie = _bili_auth().get("cookie") or ""
     rq = urllib.request.Request(url, headers={
@@ -348,7 +397,7 @@ def _bili_authed_get(url, ref="https://www.bilibili.com/"):
         "Accept": "application/json, text/plain, */*", "Accept-Language": "zh-CN,zh;q=0.9",
         "Cookie": cookie,
     })
-    with urllib.request.urlopen(rq, timeout=15) as resp:
+    with urllib.request.urlopen(rq, timeout=timeout) as resp:
         raw = resp.read()
         if resp.headers.get("Content-Encoding") == "gzip":
             raw = gzip.decompress(raw)
@@ -452,11 +501,14 @@ def bili_logout():
 
 
 def _fetch_bili_mix():
+    """并发拉取 10 个分区排行榜（原串行最坏阻塞 150s，是点击卡顿的主因）。"""
     import random
-    buckets = []
-    for name, rid in BILI_MIX_RIDS:
+    from concurrent.futures import ThreadPoolExecutor
+
+    def bucket(pair):
+        name, rid = pair
         try:
-            raw = _bili_get("https://api.bilibili.com/x/web-interface/ranking/v2?rid=%d&type=all" % rid)
+            raw = _bili_get("https://api.bilibili.com/x/web-interface/ranking/v2?rid=%d&type=all" % rid, timeout=6)
             j = json.loads(raw.decode("utf-8", "replace"))
             lst = (j.get("data") or {}).get("list") or []
             random.shuffle(lst)
@@ -466,9 +518,15 @@ def _fetch_bili_mix():
                 if n:
                     n["topic"] = name
                     got.append(n)
-            buckets.append(got)
+            return got
         except Exception:
-            continue
+            return []
+
+    buckets = []
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for got in ex.map(bucket, BILI_MIX_RIDS):
+            if got:
+                buckets.append(got)
     items = []
     seen = set()
     random.shuffle(buckets)
@@ -507,22 +565,26 @@ def bili_following():
     a = _bili_auth()
     if not a.get("cookie") or not a.get("mid"):
         return {"ok": False, "error": "未登录", "items": []}
-    try:
-        raw = _bili_authed_get("https://api.bilibili.com/x/relation/followings?vmid=%s&ps=36&pn=1&order=desc" % a["mid"])
-        j = json.loads(raw.decode("utf-8", "replace"))
-        if j.get("code") != 0:
-            return {"ok": False, "error": j.get("message") or "获取关注失败", "items": []}
-        lst = (j.get("data") or {}).get("list") or []
-        items = []
-        for u in lst:
-            items.append({
-                "mid": u.get("mid"), "uname": u.get("uname") or "", "face": u.get("face") or "",
-                "sign": (u.get("sign") or "")[:40],
-                "url": "https://space.bilibili.com/%s" % u.get("mid"),
-            })
-        return {"ok": True, "items": items}
-    except Exception as e:
-        return {"ok": False, "error": str(e)[:100], "items": []}
+
+    def _load():
+        try:
+            raw = _bili_authed_get("https://api.bilibili.com/x/relation/followings?vmid=%s&ps=36&pn=1&order=desc" % a["mid"])
+            j = json.loads(raw.decode("utf-8", "replace"))
+            if j.get("code") != 0:
+                return {"ok": False, "error": j.get("message") or "获取关注失败", "items": []}
+            lst = (j.get("data") or {}).get("list") or []
+            items = []
+            for u in lst:
+                items.append({
+                    "mid": u.get("mid"), "uname": u.get("uname") or "", "face": u.get("face") or "",
+                    "sign": (u.get("sign") or "")[:40],
+                    "url": "https://space.bilibili.com/%s" % u.get("mid"),
+                })
+            return {"ok": True, "items": items}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:100], "items": []}
+
+    return _stale_refresh("following", 300, _load) or {"ok": False, "error": "获取关注失败", "items": []}
 
 
 def _watch_load():
@@ -647,71 +709,70 @@ def _parse_dur_text(txt):
         return 0
 
 
-def _fetch_follow_videos():
+def _fetch_follow_videos(force=False):
     a = _bili_auth()
     if not a.get("cookie") or not a.get("mid"):
         return {"ok": False, "error": "未登录", "items": []}
-    now = time.time()
-    if FOLLOW_VIDEO_CACHE["data"] and now - FOLLOW_VIDEO_CACHE["ts"] < FOLLOW_VIDEO_TTL:
-        return FOLLOW_VIDEO_CACHE["data"]
-    try:
-        raw = _bili_authed_get("https://api.bilibili.com/x/relation/followings?vmid=%s&ps=30&pn=1&order=desc" % a["mid"])
-        j = json.loads(raw.decode("utf-8", "replace"))
-        ups = (j.get("data") or {}).get("list") or []
-    except Exception:
-        return {"ok": False, "error": "获取关注失败", "items": []}
-    ups = ups[:18]
-    from concurrent.futures import ThreadPoolExecutor
 
-    def one(u):
-        mid = u.get("mid")
+    def _load():
         try:
-            raw = _bili_authed_get(
-                "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=%s" % mid,
-                "https://space.bilibili.com/%s/dynamic" % mid)
-            jj = json.loads(raw.decode("utf-8", "replace"))
-            if jj.get("code") != 0:
-                return None
-            for it in (jj.get("data") or {}).get("items") or []:
-                if it.get("type") != "DYNAMIC_TYPE_AV":
-                    continue
-                mod = it.get("modules") or {}
-                arch = ((mod.get("module_dynamic") or {}).get("major") or {}).get("archive") or {}
-                bvid = arch.get("bvid") or ""
-                if not bvid:
-                    continue
-                cover = arch.get("cover") or ""
-                if cover.startswith("//"):
-                    cover = "https:" + cover
-                elif cover.startswith("http://"):
-                    cover = "https://" + cover[7:]
-                BILI_PIC[bvid] = cover
-                stat = arch.get("stat") or {}
-                ma = mod.get("module_author") or {}
-                return {
-                    "bvid": bvid,
-                    "title": arch.get("title") or "",
-                    "owner": ma.get("name") or u.get("uname") or "",
-                    "upMid": mid,
-                    "cover": "/bili_cover/" + bvid,
-                    "duration": _parse_dur_text(arch.get("duration_text")),
-                    "playText": stat.get("play") or "",
-                    "pub": ma.get("pub_time") or "",
-                    "topic": "最新视频",
-                }
-            return None
+            raw = _bili_authed_get("https://api.bilibili.com/x/relation/followings?vmid=%s&ps=30&pn=1&order=desc" % a["mid"])
+            j = json.loads(raw.decode("utf-8", "replace"))
+            ups = (j.get("data") or {}).get("list") or []
         except Exception:
             return None
+        ups = ups[:18]
+        from concurrent.futures import ThreadPoolExecutor
 
-    items = []
-    with ThreadPoolExecutor(max_workers=6) as ex:
-        for r in ex.map(one, ups):
-            if r:
-                items.append(r)
-    res = {"ok": True, "items": items, "updated": time.strftime("%Y-%m-%d %H:%M:%S")}
-    FOLLOW_VIDEO_CACHE["data"] = res
-    FOLLOW_VIDEO_CACHE["ts"] = now
-    return res
+        def one(u):
+            mid = u.get("mid")
+            try:
+                raw = _bili_authed_get(
+                    "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=%s" % mid,
+                    "https://space.bilibili.com/%s/dynamic" % mid)
+                jj = json.loads(raw.decode("utf-8", "replace"))
+                if jj.get("code") != 0:
+                    return None
+                for it in (jj.get("data") or {}).get("items") or []:
+                    if it.get("type") != "DYNAMIC_TYPE_AV":
+                        continue
+                    mod = it.get("modules") or {}
+                    arch = ((mod.get("module_dynamic") or {}).get("major") or {}).get("archive") or {}
+                    bvid = arch.get("bvid") or ""
+                    if not bvid:
+                        continue
+                    cover = arch.get("cover") or ""
+                    if cover.startswith("//"):
+                        cover = "https:" + cover
+                    elif cover.startswith("http://"):
+                        cover = "https://" + cover[7:]
+                    BILI_PIC[bvid] = cover
+                    stat = arch.get("stat") or {}
+                    ma = mod.get("module_author") or {}
+                    return {
+                        "bvid": bvid,
+                        "title": arch.get("title") or "",
+                        "owner": ma.get("name") or u.get("uname") or "",
+                        "upMid": mid,
+                        "cover": "/bili_cover/" + bvid,
+                        "duration": _parse_dur_text(arch.get("duration_text")),
+                        "playText": stat.get("play") or "",
+                        "pub": ma.get("pub_time") or "",
+                        "topic": "最新视频",
+                    }
+                return None
+            except Exception:
+                return None
+
+        items = []
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            for r in ex.map(one, ups):
+                if r:
+                    items.append(r)
+        return {"ok": True, "items": items, "updated": time.strftime("%Y-%m-%d %H:%M:%S")}
+
+    res = _stale_refresh("follow_videos", FOLLOW_VIDEO_TTL, _load, force=force)
+    return res or {"ok": False, "error": "获取关注动态失败", "items": []}
 
 
 def bili_preview_url(bvid):
@@ -971,6 +1032,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def proxy_stream(self, url, range_header):
         """服务端代理远程视频流：透传 Range、统一 UA、429/503 退避重试。"""
+        if not STREAM_SEMA.acquire(timeout=2):
+            self.send_error(503, "同时播放数量过多，请稍后重试")
+            return
+        try:
+            self._proxy_stream_inner(url, range_header)
+        finally:
+            STREAM_SEMA.release()
+
+    def _proxy_stream_inner(self, url, range_header):
         headers = {"User-Agent": UPSTREAM_UA, "Accept": "*/*"}
         if range_header:
             headers["Range"] = range_header
@@ -1126,15 +1196,16 @@ class Handler(BaseHTTPRequestHandler):
             return
         if route.startswith("/apps_cover/"):
             nm = route[len("/apps_cover/"):]
-            try:
-                mp = json.loads((COVERS_DIR / "apps" / "map.json").read_text(encoding="utf-8"))
-                fn = mp.get(nm)
-                p = (COVERS_DIR / "apps" / fn) if fn else None
-                if p and p.is_file():
-                    self.send_file(p, "image/jpeg", cache_control="public, max-age=86400")
-                    return
-            except Exception:
-                pass
+            if APP_MAP["data"] is None:
+                try:
+                    APP_MAP["data"] = json.loads((COVERS_DIR / "apps" / "map.json").read_text(encoding="utf-8"))
+                except Exception:
+                    APP_MAP["data"] = {}
+            fn = APP_MAP["data"].get(nm)
+            p = (COVERS_DIR / "apps" / fn) if fn else None
+            if p and p.is_file():
+                self.send_file(p, "image/jpeg", cache_control="public, max-age=86400")
+                return
             self.send_error(404)
             return
         if route == "/api/feed":
