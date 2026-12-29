@@ -1296,10 +1296,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = 128  # 默认 5，在海报并发加载时会造成连接排队/拒绝
+
+
 def main():
-    get_library(force=True)
+    threading.Thread(target=lambda: get_library(force=True), daemon=True).start()
     threading.Thread(target=_reminder_loop, daemon=True).start()
-    srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    srv = Server(("0.0.0.0", PORT), Handler)
     print("CinemaHub listening on http://127.0.0.1:%d" % PORT, flush=True)
     print("LAN: http://%s:%d" % (local_ip(), PORT), flush=True)
     srv.serve_forever()
