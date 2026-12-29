@@ -22,7 +22,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 a{color:inherit}
 
 /* top bar */
-.top{display:flex;align-items:center;gap:12px;padding:11px clamp(14px,3vw,36px);background:rgba(255,255,255,.72);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border-bottom:1px solid rgba(0,0,0,.07);z-index:5;flex-shrink:0}
+.top{position:relative;display:flex;align-items:center;gap:12px;padding:20px clamp(14px,3vw,36px) 11px;background:rgba(255,255,255,.72);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border-bottom:1px solid rgba(0,0,0,.07);z-index:5;flex-shrink:0}
+.drag-strip{position:absolute;top:0;left:0;right:0;height:14px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;z-index:6}
+.drag-strip:active,.top.dragging{cursor:grabbing}
+.top.dragging *{cursor:grabbing!important;user-select:none!important}
 .traffic{display:flex;gap:7px;flex-shrink:0}
 .traffic .tl{width:12px;height:12px;border-radius:50%;padding:0;display:block;cursor:pointer;transition:filter .15s}
 .traffic .tl.close{background:#ff5f57}.traffic .tl.min{background:#febc2e}.traffic .tl.max{background:#28c840}
@@ -114,6 +117,7 @@ a{color:inherit}
 </head>
 <body>
 <header class="top">
+  <div class="drag-strip" id="dragStrip" title="拖动窗口"></div>
   <div class="traffic">
     <button class="tl close" id="winClose" title="关闭" aria-label="关闭"></button>
     <button class="tl min" id="winMin" title="最小化" aria-label="最小化"></button>
@@ -174,7 +178,7 @@ a{color:inherit}
 </main>
 
 <footer class="foot">
-  <span>手机 / 平板 / 电视：同一 Wi-Fi 打开 <b id="lanAddr">http://&lt;本机局域网IP&gt;:8099</b></span>
+  <span>手机 / 平板 / 电视：同一 Wi-Fi 打开 <b id="lanAddr">http://10.15.105.16:8099</b></span>
   <span>登录态仅保存在本机 · 官方接口 + 官方播放器</span>
 </footer>
 
@@ -242,7 +246,7 @@ function setBg(id,url){if(url){const im=$(id);if(im){im.onerror=()=>im.removeAtt
 fetch('/api/feed?src=mix').then(r=>r.json()).then(d=>{const it=(d.items||[])[0];if(it&&it.cover)setBg('bgFeed',it.cover);}).catch(()=>{});
 fetch('/api/library').then(r=>r.json()).then(d=>{
   const it=(d.items||[]).find(x=>x.cover);if(it)setBg('bgLocal',it.cover);
-  if(d.lan)$('lanAddr').textContent='http://'+d.lan+':'+(location.port||'8099');
+  if(d.lan)$('lanAddr').textContent='http://'+d.lan+':8099';
 }).catch(()=>{});
 fetch('/api/online').then(r=>r.json()).then(d=>{const it=(d.items||[])[1]||(d.items||[])[0];if(it&&it.cover)setBg('bgOnline',it.cover);}).catch(()=>{});
 
@@ -266,10 +270,44 @@ bindWinCtl();
 window.addEventListener('pywebviewready',bindWinCtl);
 function bindDrag(){
   const hd=document.querySelector('header');if(!hd)return;
-  hd.addEventListener('mousedown',e=>{
-    if(e.button!==0)return;
-    if(e.target.closest('button,a,input,select,textarea'))return;
-    if(window.pywebview&&window.pywebview.api&&window.pywebview.api.drag)window.pywebview.api.drag();
+  const api=()=>window.pywebview&&window.pywebview.api;
+  let dragging=false,moved=false,baseX=0,baseY=0,startX=0,startY=0,ready=false,raf=0,curX=0,curY=0,cachedRect=null;
+  const refreshRect=()=>{if(api()&&api().win_rect)Promise.resolve(api().win_rect()).then(r=>{if(r&&r.length>=4)cachedRect=r}).catch(()=>{})};
+  window.addEventListener('pywebviewready',refreshRect);refreshRect();
+  const interactive=e=>e.target.closest('button,input,select,textarea,.traffic,.login-btn,.ghost-btn');
+  hd.addEventListener('pointerdown',e=>{
+    if(e.button!==0||!api()||!api().move_to)return;
+    if(!e.target.closest('#dragStrip')&&interactive(e))return;
+    startX=curX=e.clientX;startY=curY=e.clientY;moved=false;ready=false;dragging=true;
+    if(cachedRect){baseX=cachedRect[0];baseY=cachedRect[1];ready=true}
+    try{hd.setPointerCapture(e.pointerId)}catch(_){}
+    e.preventDefault();
+    Promise.resolve(api().win_rect()).then(r=>{if(r&&r.length>=4)cachedRect=r}).catch(()=>{});
+  });
+  hd.addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    curX=e.clientX;curY=e.clientY;
+    if(Math.abs(curX-startX)+Math.abs(curY-startY)>4)moved=true;
+    if(!ready||raf)return;
+    raf=requestAnimationFrame(()=>{
+      raf=0;if(!dragging)return;
+      api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY));
+    });
+  });
+  const stop=e=>{
+    if(!dragging)return;
+    if(raf){cancelAnimationFrame(raf);raf=0}
+    if(ready&&moved)api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY));
+    dragging=false;ready=false;
+    try{hd.releasePointerCapture(e.pointerId)}catch(_){}
+    setTimeout(()=>{moved=false},0);
+  };
+  hd.addEventListener('pointerup',stop);
+  hd.addEventListener('pointercancel',stop);
+  hd.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();e.stopPropagation()}},true);
+  hd.addEventListener('dblclick',e=>{
+    if(interactive(e))return;
+    if(api()&&api().toggle_max)api().toggle_max();
   });
 }
 bindDrag();

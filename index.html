@@ -32,9 +32,12 @@ a{color:inherit}
 ::-webkit-scrollbar{height:8px;width:8px}::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
 
 /* Header — macOS toolbar */
-header{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:13px;padding:11px clamp(16px,3.5vw,44px);
+header{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:13px;padding:20px clamp(16px,3.5vw,44px) 11px;
   background:rgba(255,255,255,.72);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);
   border-bottom:1px solid rgba(0,0,0,.07)}
+.drag-strip{position:absolute;top:0;left:0;right:0;height:14px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;z-index:2}
+.drag-strip:active{cursor:grabbing}
+header.dragging,header.dragging *{cursor:grabbing!important;user-select:none!important}
 .traffic{display:flex;gap:7px;flex-shrink:0}
 .traffic .tl{width:12px;height:12px;border-radius:50%;padding:0;display:block;cursor:pointer;transition:filter .15s}
 .traffic .tl.close{background:#ff5f57}.traffic .tl.min{background:#febc2e}.traffic .tl.max{background:#28c840}
@@ -174,7 +177,7 @@ main{padding:0 clamp(16px,3.5vw,44px) 50px}
 .app-thumb.has-poster .app-logo{display:none}
 .app-thumb.has-poster::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.55),transparent 55%);z-index:1;pointer-events:none}
 .app-thumb .badge{z-index:2}
-.remind-bar{position:sticky;top:56px;z-index:39;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px clamp(16px,3.5vw,44px);background:linear-gradient(90deg,#fff3d6,#ffe9c2);border-bottom:1px solid rgba(180,120,20,.25);font-size:12.5px;color:#5a3b00}
+.remind-bar{position:sticky;top:65px;z-index:39;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px clamp(16px,3.5vw,44px);background:linear-gradient(90deg,#fff3d6,#ffe9c2);border-bottom:1px solid rgba(180,120,20,.25);font-size:12.5px;color:#5a3b00}
 .remind-bar .rb-item{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.72);border:1px solid rgba(180,120,20,.2)}
 .remind-bar a{color:#0a58c2;font-weight:700;text-decoration:none}
 .remind-bar button{padding:3px 9px;border-radius:6px;border:1px solid rgba(0,0,0,.12);background:#fff;font-weight:600;font-size:11.5px}
@@ -279,6 +282,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
 </head>
 <body>
 <header>
+  <div class="drag-strip" id="dragStrip" title="拖动窗口"></div>
   <div class="traffic">
     <button class="tl close" id="winClose" title="关闭" aria-label="关闭"></button>
     <button class="tl min" id="winMin" title="最小化" aria-label="最小化"></button>
@@ -973,10 +977,48 @@ bindWinCtl();
 window.addEventListener('pywebviewready',bindWinCtl);
 function bindDrag(){
   const hd=document.querySelector('header');if(!hd)return;
-  hd.addEventListener('mousedown',e=>{
-    if(e.button!==0)return;
-    if(e.target.closest('button,a,input,select,textarea'))return;
-    if(window.pywebview&&window.pywebview.api&&window.pywebview.api.drag)window.pywebview.api.drag();
+  const api=()=>window.pywebview&&window.pywebview.api;
+  let dragging=false,moved=false,baseX=0,baseY=0,startX=0,startY=0,ready=false,raf=0,curX=0,curY=0,cachedRect=null;
+  const refreshRect=()=>{if(api()&&api().win_rect)Promise.resolve(api().win_rect()).then(r=>{if(r&&r.length>=4)cachedRect=r}).catch(()=>{})};
+  window.addEventListener('pywebviewready',refreshRect);refreshRect();
+  const interactive=e=>e.target.closest('button,input,select,textarea,.traffic,.tabs,.search,.login-btn,.icon-btn');
+  hd.addEventListener('pointerdown',e=>{
+    if(e.button!==0||!api()||!api().move_to)return;
+    if(!e.target.closest('#dragStrip')&&interactive(e))return;
+    if(e.target.closest('a.brand')&&!e.target.closest('#dragStrip'))return;
+    startX=curX=e.clientX;startY=curY=e.clientY;moved=false;ready=false;dragging=true;
+    if(cachedRect){baseX=cachedRect[0];baseY=cachedRect[1];ready=true}
+    try{hd.setPointerCapture(e.pointerId)}catch(_){}
+    e.preventDefault();
+    Promise.resolve(api().win_rect()).then(r=>{
+      if(!r||r.length<4)return;
+      cachedRect=r;
+    }).catch(()=>{});
+  });
+  hd.addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    curX=e.clientX;curY=e.clientY;
+    if(Math.abs(curX-startX)+Math.abs(curY-startY)>4)moved=true;
+    if(!ready||raf)return;
+    raf=requestAnimationFrame(()=>{
+      raf=0;if(!dragging)return;
+      api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY));
+    });
+  });
+  const stop=e=>{
+    if(!dragging)return;
+    if(raf){cancelAnimationFrame(raf);raf=0}
+    if(ready&&moved)api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY));
+    dragging=false;ready=false;
+    try{hd.releasePointerCapture(e.pointerId)}catch(_){}
+    setTimeout(()=>{moved=false},0);
+  };
+  hd.addEventListener('pointerup',stop);
+  hd.addEventListener('pointercancel',stop);
+  hd.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();e.stopPropagation()}},true);
+  hd.addEventListener('dblclick',e=>{
+    if(interactive(e))return;
+    if(api()&&api().toggle_max)api().toggle_max();
   });
 }
 bindDrag();

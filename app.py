@@ -34,6 +34,11 @@ u.SendMessageTimeoutW.argtypes = [
     ctypes.c_uint, ctypes.c_uint, ctypes.c_void_p,
 ]
 
+
+class RECT(ctypes.Structure):
+    _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long),
+                ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+
 WINDOW = {"win": None}  # 模块级引用，不进入 js_api 属性内省范围
 
 
@@ -159,6 +164,35 @@ class JsApi:
     def _hwnd(self):
         return _find_app_window()
 
+    def win_rect(self):
+        """返回 [left, top, width, height]，供前端实现确定性窗口拖动。"""
+        try:
+            h = self._hwnd()
+            if not h:
+                return [0, 0, 0, 0]
+            r = RECT()
+            u.GetWindowRect(h, ctypes.byref(r))
+            return [int(r.left), int(r.top), int(r.right - r.left), int(r.bottom - r.top)]
+        except Exception:
+            _log_error()
+            return [0, 0, 0, 0]
+
+    def move_to(self, x, y):
+        """按屏幕坐标移动无边框窗口（SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE）。"""
+        try:
+            h = self._hwnd()
+            if h:
+                u.SetWindowPos(h, 0, int(x), int(y), 0, 0, 0x0001 | 0x0004 | 0x0010)
+        except Exception:
+            _log_error()
+
+    def is_maxed(self):
+        try:
+            h = self._hwnd()
+            return bool(u.IsZoomed(h)) if h else False
+        except Exception:
+            return False
+
     def minimize(self):
         try:
             h = self._hwnd()
@@ -172,7 +206,7 @@ class JsApi:
             h = self._hwnd()
             if not h:
                 return
-            if self.maxed:
+            if self.maxed or u.IsZoomed(h):
                 u.ShowWindow(h, 9)  # SW_RESTORE
                 self.maxed = False
             else:
