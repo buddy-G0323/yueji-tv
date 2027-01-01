@@ -7,7 +7,7 @@
 ## 安装
 
 - 系统要求：Android 8.0+（minSdk 26），arm / arm64 / x86 通用（纯 Java + 系统 WebView，无 native 库）
-- APK：[`dist/yueji-tv-android-v0.1.0.apk`](dist/yueji-tv-android-v0.1.0.apk)（70435 字节，v2/v3 签名）
+- APK：[Releases v0.1.0](https://github.com/buddy-G0323/yueji-tv/releases/tag/v0.1.0) 资产 `yueji-tv-android-v0.1.0.apk`（同仓库备份 [`dist/yueji-tv-android-v0.1.0.apk`](dist/yueji-tv-android-v0.1.0.apk)，70435 字节，v2/v3 签名）
 - 传到手机后点击安装（首次安装需允许「安装未知来源应用」）
 
 ## 使用

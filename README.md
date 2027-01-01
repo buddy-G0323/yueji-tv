@@ -3,7 +3,7 @@
 > 一个**轻量、零后端依赖、开箱即用**的个人 4K 影视门户 + B站聚合桌面应用：  
 > 本地海报墙媒体库 · 4K 在线公开片源 · 46 个正版片源导航入口 · B站多分区「破茧」信息流与关注动态 · 预约到点提醒 · macOS 风格原生窗口（Windows） · [Android 客户端](android/)。
 
-界面预览见 [`docs/screenshots/`](docs/screenshots/)；Android 安装包见 [`android/dist/yueji-tv-android-v0.1.0.apk`](android/dist/yueji-tv-android-v0.1.0.apk)（说明见 [android/README.md](android/README.md)）。
+界面预览见 [`docs/screenshots/`](docs/screenshots/)；Android 安装包见 [Releases v0.1.0](https://github.com/buddy-G0323/yueji-tv/releases/tag/v0.1.0)（仓库内备份 [`android/dist/yueji-tv-android-v0.1.0.apk`](android/dist/yueji-tv-android-v0.1.0.apk)，说明见 [android/README.md](android/README.md)）。
 
 ---
 
@@ -88,7 +88,7 @@ pip install pylnk3          # 仅 tools/make_shortcut.py 创建桌面快捷方�
 
 `android/` 提供一个轻量 WebView 客户端（约 70 KB，Android 8.0+，纯 Java + 系统 WebView，无第三方依赖）：
 
-- 安装包：[`android/dist/yueji-tv-android-v0.1.0.apk`](android/dist/yueji-tv-android-v0.1.0.apk)
+- 安装包：[Releases v0.1.0](https://github.com/buddy-G0323/yueji-tv/releases/tag/v0.1.0) 资产 `yueji-tv-android-v0.1.0.apk`（仓库内备份 [`android/dist/yueji-tv-android-v0.1.0.apk`](android/dist/yueji-tv-android-v0.1.0.apk)）
 - 用法：电脑端启动悦己TV → 手机连同一 Wi-Fi → 打开 App → 点「自动搜索电脑端」（或手动输入欢迎页底部显示的 `http://192.168.x.x:8099`）→ 打开；地址会记住
 - 左侧边缘「≡」把手：修改地址 / 自动搜索 / 重新加载 / 清除网页数据（退出所有登录）
 - WebView 开启 Cookie + DOM Storage 并持久化：B站扫码、抖音、红果登录一次长期保持；HTML5 视频全屏自动横屏；返回键 = 网页后退
