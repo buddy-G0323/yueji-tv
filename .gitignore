@@ -17,3 +17,7 @@ __pycache__/
 /shots/
 /out/
 *.tmp
+
+# Android 构建中间产物
+/android/build/
+/android/dist/*.idsig

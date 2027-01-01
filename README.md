@@ -1,9 +1,9 @@
 # 悦己TV
 
 > 一个**轻量、零后端依赖、开箱即用**的个人 4K 影视门户 + B站聚合桌面应用：  
-> 本地海报墙媒体库 · 4K 在线公开片源 · 46 个正版片源导航入口 · B站多分区「破茧」信息流与关注动态 · 预约到点提醒 · macOS 风格原生窗口（Windows）。
+> 本地海报墙媒体库 · 4K 在线公开片源 · 46 个正版片源导航入口 · B站多分区「破茧」信息流与关注动态 · 预约到点提醒 · macOS 风格原生窗口（Windows） · [Android 客户端](android/)。
 
-界面预览见 [`docs/screenshots/`](docs/screenshots/)。
+界面预览见 [`docs/screenshots/`](docs/screenshots/)；Android 安装包见 [`android/dist/yueji-tv-android-v0.1.0.apk`](android/dist/yueji-tv-android-v0.1.0.apk)（说明见 [android/README.md](android/README.md)）。
 
 ---
 
@@ -18,7 +18,9 @@
 | **在线片源** | 10 部合法公开片源：5 部 **4K（3840×2160）**——Big Buck Bunny 4K、Sintel 4K（Wikimedia CC BY 官方 2160P 转码）、3 部 Pexels 免费授权 4K 实拍——+ 5 部 1080P Blender 开源电影；服务端代理 Range 流、自动重试 429 |
 | **片源导航** | 46 个合法入口，分 6 组（央媒公共文化 / 主流长视频 / 学习知识 / 海外合法免费 / CC 素材 / 避坑自检·举报），每站配「代表内容」海报与说明 |
 | **关注 · 预约** | 自动同步 B站关注；抖音 / 红果等无公开接口的平台可手动加入清单；**预约到点提醒**：填好开播 / 更新时间，后台每 15 秒巡检，到点触发 Windows 系统通知 + 页面顶部提醒条 |
-| **桌面形态** | `app.py` 用 pywebview（系统 WebView2）+ Win32 API 封装为**无边框原生窗口**（1440×900，最小 1020×640）；左上角三色圆点自绘 关闭 / 最小化 / 最大化；顶部栏可拖动；单实例前置；自动拉起后台服务 |
+| **更多平台（抖音 / 红果）** | 「更多平台」卡片点击后在**应用内独立 WebView2 窗口**打开抖音网页版 / 红果短剧官网；与主窗口共享同一个持久化用户数据目录（`webview_data/`），登录一次后 cookie / localStorage 长期保留，下次打开无需重新登录 |
+| **桌面形态** | `app.py` 用 pywebview（系统 WebView2）+ Win32 API 封装为**无边框原生窗口**（1440×900，最小 1020×640）；左上角三色圆点自绘 关闭 / 最小化 / 最大化；顶部 24px 拖动条 + 顶栏空白区均可拖动；单实例前置；自动拉起后台服务 |
+| **手机端（Android）** | `android/` 轻量 WebView 客户端（约 70 KB，Android 8.0+）：同一 Wi-Fi 下自动搜索电脑端或手动填地址，全屏视频、返回键后退、WebView Cookie 持久化；需电脑端运行悦己TV 服务 |
 
 ### 与常见方案的关系
 
@@ -82,6 +84,18 @@ pip install pylnk3          # 仅 tools/make_shortcut.py 创建桌面快捷方�
 
 ---
 
+## Android 客户端（手机端）
+
+`android/` 提供一个轻量 WebView 客户端（约 70 KB，Android 8.0+，纯 Java + 系统 WebView，无第三方依赖）：
+
+- 安装包：[`android/dist/yueji-tv-android-v0.1.0.apk`](android/dist/yueji-tv-android-v0.1.0.apk)
+- 用法：电脑端启动悦己TV → 手机连同一 Wi-Fi → 打开 App → 点「自动搜索电脑端」（或手动输入欢迎页底部显示的 `http://192.168.x.x:8099`）→ 打开；地址会记住
+- 左侧边缘「≡」把手：修改地址 / 自动搜索 / 重新加载 / 清除网页数据（退出所有登录）
+- WebView 开启 Cookie + DOM Storage 并持久化：B站扫码、抖音、红果登录一次长期保持；HTML5 视频全屏自动横屏；返回键 = 网页后退
+- 说明：手机端是随身访问端，片库扫描、B站高清代理、提醒等依赖电脑端服务运行；重新构建见 [android/README.md](android/README.md)（`python android/build_apk.py --jdk <JDK17> --sdk <AndroidSDK>`）
+
+---
+
 ## 目录结构
 
 ```
@@ -94,6 +108,7 @@ yuji-tv/
 ├── icons/                 # 桌面图标（yuji_icon.ico 等）与生成脚本
 ├── tools/                 # 资源抓取/海报生成/快捷方式脚本
 ├── docs/screenshots/      # 界面截图
+├── android/               # Android 客户端（WebView 壳源码、APK、构建脚本）
 ├── bin/                   # （自建）放 ffmpeg.exe / ffprobe.exe
 │
 ├── secrets/bili_cookie.json   # 运行时生成：B站登录态（已在 .gitignore 中排除，不要提交）
@@ -109,7 +124,10 @@ yuji-tv/
 - **零依赖服务端**：`http.server.ThreadingHTTPServer` 实现静态页、API、Range 视频流与在线代理；`/online_stream/<id>` 透传 Range 并统一 UA、429 自动重试。
 - **本地媒体探测**：`ffprobe` 读流信息，结果按「路径 + 大小 + 修改时间」缓存到 `meta.json`；封面由 `ffmpeg -ss 3 -frames:v 1` 抽帧生成。
 - **B站接口**：使用公开的 `x/web-interface/popular`、`ranking/v2`、`index/top/feed/rcmd`、`x/relation/followings`、`polymer/web-dynamic/v1/feed/space` 与官方 `player.bilibili.com` 嵌入播放器；扫码登录走 `passport.bilibili.com` 官方二维码流程；关注博主预览由 `player/playurl(qn=16, platform=html5)` 解析出低码率预览流并 302 跳转。
-- **桌面窗口**：pywebview `frameless=True`，启动后用 Win32 `SetWindowLongW` 兜底去标题栏、`ShowWindow` 前置并设置任务栏图标；页面通过 `pywebview.api` 调用最小化 / 最大化 / 关闭 / 拖动。
+- **桌面窗口**：pywebview `frameless=True`，启动后用 Win32 `SetWindowLongW` 兜底去标题栏、`ShowWindow` 前置并设置任务栏图标；页面通过 `pywebview.api` 调用最小化 / 最大化 / 关闭。
+- **原生窗口拖动（2027-01-01 重写）**：页面 `pointerdown` 只调用 `drag_begin()`、松开调 `drag_end()`；Python 线程以 `GetCursorPos` 物理光标坐标 + `SetWindowPos` 每 8ms 驱动窗口（1:1 位移，不经过 DOM `clientX` 反馈回路、DPI 换算与 WebView2 IPC 队列）。最大化时拖动先 `SW_RESTORE`；`GetAsyncKeyState(VK_LBUTTON)` 兜底松开。
+- **应用内平台窗口（抖音 / 红果）**：`JsApi.open_platform(key)` 在独立线程里 `webview.create_window(title, url)` 开新窗口，与主窗口共享同一个 `storage_path`（`webview_data/`）→ Cookie / localStorage 持久化；网页访问（非桌面壳）时自动回退为新标签打开。
+- **4K 播放参数（2027-01-01 A/B）**：WebView2 默认 `--no-sandbox --disable-features=AudioServiceSandbox,AudioServiceOutOfProcess`（保留 GPU 合成）。在 Intel 32.0.101.7095 驱动下，`--disable-gpu-compositing` 会使 4K 稳态丢帧升至 ~42%，去掉后 0% 丢帧、无 `MEDIA_ERR_DECODE`。
 
 ---
 
@@ -121,6 +139,8 @@ yuji-tv/
 - 在线 4K 片源体积较大（BBB 4K / Sintel 4K 约 1.1–1.3 GB），靠边下边播，网速一般时开头需要缓冲。
 - 无边框窗口不支持拖拽边缘缩放，请用绿色圆点切换最大化 / 原尺寸。
 - 仅在 Windows 11 + Python 3.13 下完整验证；其他系统未做测试。
+- Android 客户端是 WebView 壳：需要电脑端运行悦己TV 服务且手机与电脑同一 Wi-Fi（自动搜索仅覆盖当前 /24 网段）；桌面端 `app.py` 的完整交互（无边框窗口拖动、应用内平台窗口、预约系统通知）仅 Windows 提供。
+- 抖音 / 红果在应用内独立窗口打开并共享持久化用户数据目录，登录态由 WebView2 保存；但站点是否接受内置 WebView 登录由平台风控策略决定，必要时请在应用内窗口用手机号 / 扫码登录。
 
 ---
 
