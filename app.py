@@ -39,9 +39,30 @@ class RECT(ctypes.Structure):
     _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long),
                 ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
 
+
+class POINT(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+
+u.GetCursorPos.argtypes = [ctypes.POINTER(POINT)]
+u.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
+                           ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+u.GetAsyncKeyState.restype = ctypes.c_short
+
 WINDOW = {"win": None}  # 模块级引用，不进入 js_api 属性内省范围
 _MOVE_LOCK = threading.Lock()
 _MOVE_STATE = {"seq": 0}
+
+# 应用内平台窗口：与主窗口共享同一个 WebView2 持久化用户数据目录（webview_data），
+# 登录一次后 cookie / localStorage 长期保留，无需每次重新登录。
+PLATFORM_WINDOWS = {
+    "douyin": ("抖音", "https://www.douyin.com/"),
+    "hongguo": ("红果短剧", "https://www.hongguoduanju.com/"),
+}
+
+# 原生窗口拖动状态：由 Python 线程直接跟踪物理光标，不经过 JS 坐标与 IPC。
+_DRAG_LOCK = threading.Lock()
+_DRAG_STATE = {"active": False, "seq": 0}
 
 
 def _log_error():
@@ -161,6 +182,59 @@ def _ui_scale(h):
         return 1.0
 
 
+def _drag_track(h, seq):
+    """窗口跟随物理光标移动，直到左键松开或收到 drag_end。
+
+    光标与窗口位置同属物理像素坐标系，1:1 位移，不涉及 DPI 换算；
+    窗口移动不会改变光标屏幕坐标，因此不存在 JS clientX 那种反馈回路；
+    每帧直接 SetWindowPos，不经过 WebView2 消息队列，无 IPC 排队延迟。
+    """
+    try:
+        pt = POINT()
+        if not u.GetCursorPos(ctypes.byref(pt)):
+            return
+        cx0, cy0 = pt.x, pt.y
+        if u.IsZoomed(h):          # 最大化时先还原（原生拖动行为：拖走即还原）
+            u.ShowWindow(h, 9)     # SW_RESTORE
+            time.sleep(0.04)
+        r = RECT()
+        if not u.GetWindowRect(h, ctypes.byref(r)):
+            return
+        x0, y0 = r.left, r.top
+        last = (x0, y0)
+        while True:
+            with _DRAG_LOCK:
+                if not _DRAG_STATE["active"] or _DRAG_STATE["seq"] != seq:
+                    return
+            if not (u.GetAsyncKeyState(0x01) & 0x8000):
+                break              # 左键已松开（兜底：即使 pointerup 丢失也会停止）
+            if not u.GetCursorPos(ctypes.byref(pt)):
+                break
+            nx, ny = x0 + (pt.x - cx0), y0 + (pt.y - cy0)
+            if (nx, ny) != last:
+                u.SetWindowPos(h, 0, nx, ny, 0, 0, 0x0001 | 0x0004 | 0x0010)
+                last = (nx, ny)
+            time.sleep(0.006)      # ≈166Hz 采样，高于屏幕刷新率
+    except Exception:
+        _log_error()
+    finally:
+        with _DRAG_LOCK:
+            if _DRAG_STATE["seq"] == seq:
+                _DRAG_STATE["active"] = False
+
+
+def _open_web_window(title, url):
+    """在应用内新开独立 WebView2 窗口（同一 storage_path → cookie 持久共享）。"""
+    try:
+        import webview
+        webview.create_window(
+            title, url, width=1320, height=880, min_size=(420, 520),
+            background_color="#ffffff", text_select=True,
+        )
+    except Exception:
+        _log_error()
+
+
 class JsApi:
     """暴露给页面 JS 的窗口控制（左上角三色圆点）。
 
@@ -255,6 +329,47 @@ class JsApi:
         except Exception:
             _log_error()
 
+    def drag_begin(self):
+        """开始跟手拖动：Python 线程直接以物理光标坐标驱动窗口。"""
+        try:
+            h = self._hwnd()
+            if not h:
+                return False
+            with _DRAG_LOCK:
+                if _DRAG_STATE["active"]:
+                    return True
+                _DRAG_STATE["active"] = True
+                _DRAG_STATE["seq"] += 1
+                seq = _DRAG_STATE["seq"]
+            threading.Thread(target=_drag_track, args=(h, seq), daemon=True).start()
+            return True
+        except Exception:
+            _log_error()
+            return False
+
+    def drag_end(self):
+        """结束拖动（左键松开时由前端调用；Python 侧另有按键状态兜底）。"""
+        try:
+            with _DRAG_LOCK:
+                _DRAG_STATE["active"] = False
+                _DRAG_STATE["seq"] += 1
+        except Exception:
+            _log_error()
+
+    def open_platform(self, platform):
+        """应用内独立窗口打开抖音 / 红果；共享持久化用户数据目录，登录态长期保持。"""
+        try:
+            key = str(platform or "").strip().lower()
+            item = PLATFORM_WINDOWS.get(key)
+            if not item:
+                return False
+            title, url = item
+            threading.Thread(target=_open_web_window, args=(title, url), daemon=True).start()
+            return True
+        except Exception:
+            _log_error()
+            return False
+
 
 def main():
     if not _acquire_single_instance():
@@ -274,12 +389,13 @@ def main():
     # 导致浏览器子进程立即退出、页面导航 ConnectionAborted、窗口白屏并触发 AppHang。
     # 默认参数组合（经 A/B 实测）：
     # - --no-sandbox：修复未签名宿主下 WebView2 沙箱初始化失败/白屏/AppHang
-    # - --disable-gpu-compositing：关闭软件合成开销，保留硬件视频解码（4K 丢帧 0~1）
     # - --disable-features=AudioServiceSandbox,AudioServiceOutOfProcess：修复冷启动
     #   PipelineStatus::AUDIO_RENDERER_ERROR（MEDIA_ERR_DECODE）
+    # - 2027-01-01 复测：Intel 32.0.101.7095 驱动下保留 GPU 合成；--disable-gpu-compositing
+    #   会使 4K 稳态丢帧升到 42%，去掉后连续两次 A/B 均为 0% 丢帧、无解码错误
     extra_args = os.environ.get(
         "YUJI_WEBVIEW_ARGS",
-        "--no-sandbox --disable-gpu-compositing --disable-features=AudioServiceSandbox,AudioServiceOutOfProcess",
+        "--no-sandbox --disable-features=AudioServiceSandbox,AudioServiceOutOfProcess",
     )
     _BaseProps = edgechromium.CoreWebView2CreationProperties
 

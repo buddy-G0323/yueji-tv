@@ -34,7 +34,8 @@ a{color:inherit}
 /* Header — macOS toolbar */
 header{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:13px;padding:20px clamp(16px,3.5vw,44px) 11px;
   background:rgba(255,255,255,.90);border-bottom:1px solid rgba(0,0,0,.07)}
-.drag-strip{position:absolute;top:0;left:0;right:0;height:14px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;z-index:2}
+.drag-strip{position:absolute;top:0;left:0;right:0;height:24px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;z-index:2}
+header>*:not(.drag-strip){position:relative;z-index:3}
 .drag-strip:active{cursor:grabbing}
 header.dragging,header.dragging *{cursor:grabbing!important;user-select:none!important}
 .traffic{display:flex;gap:7px;flex-shrink:0}
@@ -355,8 +356,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
     <div class="ext-row">
       <div class="ext-title"><h3>更多平台</h3><span>抖音、红果没有公开推荐流接口，点此直达官方入口（新窗口）</span></div>
       <div class="ext-cards">
-        <a class="ext-card" href="https://www.douyin.com/" target="_blank" rel="noopener"><span class="ext-badge dy">抖音</span><div><b>抖音网页版</b><small>官方入口 · 扫码登录后可刷</small></div></a>
-        <a class="ext-card" href="https://www.hongguoduanju.com/" target="_blank" rel="noopener"><span class="ext-badge hg">红果</span><div><b>红果短剧官网</b><small>官方入口 · 下载 App 刷短剧</small></div></a>
+        <a class="ext-card" href="https://www.douyin.com/" target="_blank" rel="noopener" data-platform="douyin" onclick="return openPlatform(event,'douyin')"><span class="ext-badge dy">抖音</span><div><b>抖音网页版</b><small>应用内独立窗口 · 登录一次长期保持</small></div></a>
+        <a class="ext-card" href="https://www.hongguoduanju.com/" target="_blank" rel="noopener" data-platform="hongguo" onclick="return openPlatform(event,'hongguo')"><span class="ext-badge hg">红果</span><div><b>红果短剧官网</b><small>应用内独立窗口 · 登录一次长期保持</small></div></a>
       </div>
     </div>
   </section>
@@ -1088,50 +1089,52 @@ function bindWinCtl(){
 }
 bindWinCtl();
 window.addEventListener('pywebviewready',bindWinCtl);
+/* 更多平台：应用内独立 WebView2 窗口（共享持久化用户数据目录，登录态长期保持） */
+function openPlatform(e,key){
+  const a=window.pywebview&&window.pywebview.api;
+  if(a&&a.open_platform){try{a.open_platform(key);if(e){e.preventDefault();e.stopPropagation();}return false;}catch(_){}}
+  return true; /* 手机/普通浏览器访问时保持新标签打开 */
+}
+/* 窗口拖动：JS 只通知开始/结束，Python 线程按物理光标直接驱动窗口
+   （不经过 DOM clientX 坐标与 IPC 排队，200% DPI 下也 1:1 跟手） */
 function bindDrag(){
   const hd=document.querySelector('header');if(!hd)return;
   const api=()=>window.pywebview&&window.pywebview.api;
-  let dragging=false,moved=false,baseX=0,baseY=0,startX=0,startY=0,ready=false,raf=0,curX=0,curY=0,cachedRect=null,dragSeq=0;
-  const refreshRect=()=>{if(api()&&api().win_rect)Promise.resolve(api().win_rect()).then(r=>{if(r&&r.length>=4)cachedRect=r}).catch(()=>{})};
-  window.addEventListener('pywebviewready',refreshRect);refreshRect();
+  let dragging=false,moved=false,startX=0,startY=0;
   const interactive=e=>e.target.closest('button,input,select,textarea,.traffic,.tabs,.search,.login-btn,.icon-btn');
+  const canDrag=e=>{
+    if(!api()||!api().drag_begin)return false;
+    if(e.target.closest('#dragStrip'))return true;
+    if(interactive(e))return false;
+    if(e.target.closest('a'))return false;
+    return true;
+  };
   hd.addEventListener('pointerdown',e=>{
-    if(e.button!==0||!api()||!api().move_to)return;
-    if(!e.target.closest('#dragStrip')&&interactive(e))return;
-    if(e.target.closest('a.brand')&&!e.target.closest('#dragStrip'))return;
-    startX=curX=e.clientX;startY=curY=e.clientY;moved=false;ready=false;dragging=true;dragSeq=0;
-    if(cachedRect){baseX=cachedRect[0];baseY=cachedRect[1];ready=true}
+    if(e.button!==0||!canDrag(e))return;
+    dragging=true;moved=false;startX=e.clientX;startY=e.clientY;
     try{hd.setPointerCapture(e.pointerId)}catch(_){}
     e.preventDefault();
-    Promise.resolve(api().win_rect()).then(r=>{
-      if(!r||r.length<4)return;
-      cachedRect=r;
-    }).catch(()=>{});
+    try{api().drag_begin()}catch(_){}
   });
   hd.addEventListener('pointermove',e=>{
     if(!dragging)return;
-    curX=e.clientX;curY=e.clientY;
-    if(Math.abs(curX-startX)+Math.abs(curY-startY)>4)moved=true;
-    if(!ready||raf)return;
-    raf=requestAnimationFrame(()=>{
-      raf=0;if(!dragging)return;
-      api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY),++dragSeq);
-    });
+    if(Math.abs(e.clientX-startX)+Math.abs(e.clientY-startY)>4)moved=true;
   });
   const stop=e=>{
     if(!dragging)return;
-    if(raf){cancelAnimationFrame(raf);raf=0}
-    if(ready&&moved)api().move_to(Math.round(baseX+curX-startX),Math.round(baseY+curY-startY),++dragSeq);
-    dragging=false;ready=false;
-    try{hd.releasePointerCapture(e.pointerId)}catch(_){}
+    dragging=false;
+    try{if(e&&e.pointerId!==undefined)hd.releasePointerCapture(e.pointerId)}catch(_){}
+    try{api().drag_end&&api().drag_end()}catch(_){}
     setTimeout(()=>{moved=false},0);
   };
   hd.addEventListener('pointerup',stop);
   hd.addEventListener('pointercancel',stop);
+  window.addEventListener('blur',()=>{if(dragging)stop()});
   hd.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();e.stopPropagation()}},true);
   hd.addEventListener('dblclick',e=>{
-    if(interactive(e))return;
-    if(api()&&api().toggle_max)api().toggle_max();
+    if(e.target.closest('#dragStrip')||(!interactive(e)&&!e.target.closest('a'))){
+      if(api()&&api().toggle_max)api().toggle_max();
+    }
   });
 }
 bindDrag();
